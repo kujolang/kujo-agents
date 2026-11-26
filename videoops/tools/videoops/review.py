@@ -12,12 +12,14 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .errors import ConflictError, PolicyError
+from .media_contracts import MediaError, open_regular
 
 VERSION = 'videoops-review-decision/v1'
 CAPABILITIES = {'deterministic_validation', 'visual_playback', 'audio_listening', 'embedded_feed_review'}
@@ -26,9 +28,12 @@ COUNTERS = ('user_revisions', 'render_attempts', 'technical_repairs', 'critic_fa
 
 def digest(path):
     result = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            result.update(block)
+    try:
+        with open_regular(path) as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                result.update(block)
+    except (OSError, MediaError):
+        raise PolicyError('unable to read required artifact') from None
     return result.hexdigest()
 
 
@@ -102,18 +107,28 @@ class ReviewService:
         return path
 
     @contextmanager
-    def _ledger(self):
+    def _ledger(self, *, write=True):
         lock = self._path('review/runtime/.lock', exists=False)
-        with lock.open('a') as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX)
+        fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+        with os.fdopen(fd, 'w') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise PolicyError('review lock must be a regular file')
+            fcntl.flock(stream, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
             path = self._path('review/runtime/ledger.json', exists=False)
-            data = json.loads(path.read_text()) if path.exists() else {
-                'version': 'videoops-review-ledger/v1', 'active': None, 'history': [],
-                'decisions': [], 'render_attempts': [], 'counters': dict.fromkeys(COUNTERS, 0), 'max_defect_cycles': 3,
-            }
+            if path.exists():
+                try:
+                    with open_regular(path) as ledger:
+                        data = json.load(ledger)
+                except (OSError, MediaError, ValueError):
+                    raise PolicyError('unable to read review ledger') from None
+            else:
+                data = {'version': 'videoops-review-ledger/v1', 'active': None, 'history': [],
+                        'decisions': [], 'render_attempts': [], 'counters': dict.fromkeys(COUNTERS, 0), 'max_defect_cycles': 3}
             if data.get('version') != 'videoops-review-ledger/v1':
                 raise PolicyError('unsupported review ledger version')
             yield data
+            if not write:
+                return
             fd, name = tempfile.mkstemp(dir=self.directory, prefix='.ledger-')
             try:
                 with os.fdopen(fd, 'w') as output:
@@ -231,10 +246,10 @@ class ReviewService:
             perceptual = selected['perceptual']['decision']['perceptual']
             if perceptual == 'PASS' and not set(data['active']['mandatory_capabilities']).issubset(selected['perceptual']['decision']['reviewer']['capabilities_exercised']):
                 perceptual = 'REVIEW_INCOMPLETE'
-        for record in selected.values():
-            for evidence in record['evidence']:
-                if digest(self._path(evidence['path'])) != evidence['sha256']:
-                    raise ConflictError('review evidence changed; record a new review with preserved evidence')
+        evidence_digests = {(item['path'], item['sha256']) for record in selected.values() for item in record['evidence']}
+        for path, sha in evidence_digests:
+            if digest(self._path(path)) != sha:
+                raise ConflictError('review evidence changed; record a new review with preserved evidence')
         # Technical defects take priority over an unavailable listening review.
         if 'FAIL' in (technical, perceptual):
             failed_candidates = {r['decision']['candidate_sha256'] for r in data['decisions'] if 'FAIL' in (r['decision']['technical'], r['decision']['perceptual'])}
@@ -249,7 +264,7 @@ class ReviewService:
                 'review_ids': [r['decision']['id'] for r in current]}
 
     def status(self):
-        with self._ledger() as data:
+        with self._ledger(write=False) as data:
             return self._status(data)
 
     def resume(self):
@@ -265,19 +280,20 @@ class ReviewService:
                 raise ConflictError('all configured exact-candidate gates must PASS before promotion')
             source = self._path(data['active']['path'])
             target = self._path(destination, exists=False)
-            used_evidence = {self._path(e['path'], exists=False) for r in data['decisions'] for e in r['evidence']}
+            protected = {self._path(e['path'], exists=False) for r in data['decisions'] for e in r['evidence']}
+            protected.update(self._path(candidate['path'], exists=False) for candidate in data['history'])
             # Promotion is an output operation, never an arbitrary workspace write.
             # Compare normalized Paths so './qa.json' cannot alias protected evidence.
             output_root = self._path('output', exists=False)
             if (target == source or not target.is_relative_to(output_root)
-                    or target == output_root or target in used_evidence
+                    or target == output_root or target in protected
                     or any(part.startswith('.videoops') for part in target.relative_to(self.workspace).parts)):
                 raise PolicyError('final must be a distinct output artifact, never evidence or runtime metadata')
             target.parent.mkdir(parents=True, exist_ok=True)
             fd, name = tempfile.mkstemp(dir=target.parent, prefix='.promote-')
-            os.close(fd)
             try:
-                shutil.copyfile(source, name)
+                with os.fdopen(fd, 'wb') as output, open_regular(source) as candidate:
+                    shutil.copyfileobj(candidate, output)
                 if digest(name) != data['active']['sha256']:
                     raise ConflictError('candidate changed during promotion')
                 self._current(data)
@@ -285,5 +301,6 @@ class ReviewService:
             finally:
                 if os.path.exists(name):
                     os.unlink(name)
-            data['active']['promotion'] = {'path': destination, 'sha256': digest(target), 'promoted_at': datetime.now(timezone.utc).isoformat()}
+            data['active']['promotion'] = {'path': destination, 'sha256': data['active']['sha256'],
+                                           'promoted_at': datetime.now(timezone.utc).isoformat()}
             return {**result, 'final': data['active']['promotion']}

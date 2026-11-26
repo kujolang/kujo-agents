@@ -40,10 +40,14 @@ class ReviewTest(unittest.TestCase):
 
     def test_incomplete_resume_preserves_candidate_and_counters(self):
         result = self.record(self.decision())
+        ledger = self.root / 'review/runtime/ledger.json'
+        before = ledger.stat()
         self.assertEqual(result['state'], 'REVIEW_INCOMPLETE')
         self.assertEqual(result['next_action'], 'review')
         for _ in range(5):
             self.assertEqual(self.service.resume(), result)
+        after = ledger.stat()
+        self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
         self.assertEqual(result['counters']['technical_repairs'], 0)
         self.assertEqual(result['counters']['critic_failures'], 0)
         self.assertEqual(self.candidate.read_bytes(), b'opaque candidate revision 1')
