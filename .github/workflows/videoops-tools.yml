@@ -9,6 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify the canonical agent registry
+        run: python3 scripts/validate_agent_packages.py
       - name: Install local test dependencies
         run: |
           sudo apt-get update

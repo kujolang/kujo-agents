@@ -69,9 +69,14 @@ def main() -> int:
         registry = {}
     else:
         registry = json.loads(registry_path.read_text())
-    if registry.get("agent_count") != sum(PACKAGES.values()):
-        errors.append(f"registry agent_count does not equal {sum(PACKAGES.values())}")
-    ids: set[str] = set()
+    entries = registry.get("agents") if isinstance(registry, dict) else None
+    if (not isinstance(entries, list)
+            or registry.get("schema") != "kujo.agent.registry/v1"
+            or registry.get("agent_count") != sum(PACKAGES.values())
+            or len(entries) != registry["agent_count"]):
+        errors.append("registry schema or agent inventory does not match the catalog")
+        entries = []
+    expected_entries: dict[str, dict[str, str]] = {}
     for package, expected in PACKAGES.items():
         folders = [path for path in (ROOT / package).iterdir() if path.is_dir() and (path / "AGENT.md").is_file()]
         if len(folders) != expected:
@@ -88,8 +93,16 @@ def main() -> int:
             missing = required - set(manifest)
             if missing: errors.append(f"{folder.name}: manifest missing {sorted(missing)}")
             agent_id = manifest.get("id")
-            if agent_id in ids: errors.append(f"duplicate agent id: {agent_id}")
-            ids.add(agent_id)
+            prefix = "chain" if package == "chain-of-command" else package
+            if agent_id != f"{prefix}.{folder.name}" or not isinstance(manifest.get("name"), str):
+                errors.append(f"{folder.name}: invalid manifest identity")
+            elif agent_id in expected_entries:
+                errors.append(f"duplicate agent id: {agent_id}")
+            else:
+                expected_entries[agent_id] = {
+                    "id": agent_id, "name": manifest["name"], "package": package,
+                    "path": folder.relative_to(ROOT).as_posix(),
+                }
             if manifest.get("schema") != "kujo.agent.manifest/v1": errors.append(f"{folder.name}: manifest schema mismatch")
             perms = manifest.get("permissions", {})
             if perms.get("minimum") not in PERMS or perms.get("maximum") not in PERMS or PERMS.get(perms.get("minimum"), 99) > PERMS.get(perms.get("maximum"), -1): errors.append(f"{folder.name}: invalid permission range")
@@ -98,7 +111,18 @@ def main() -> int:
             for schema_name in ("input.schema.json", "output.schema.json"):
                 try: json.loads((folder / schema_name).read_text())
                 except (OSError, json.JSONDecodeError) as exc: errors.append(f"{folder.name}: invalid {schema_name}: {exc}")
-    if len(ids) != sum(PACKAGES.values()): errors.append(f"expected {sum(PACKAGES.values())} unique agent ids, found {len(ids)}")
+    ids = set(expected_entries)
+    if len(ids) != sum(PACKAGES.values()):
+        errors.append(f"expected {sum(PACKAGES.values())} unique agent ids, found {len(ids)}")
+    listed: set[str] = set()
+    for entry in entries:
+        key = entry.get("id") if isinstance(entry, dict) else None
+        if not isinstance(key, str) or key in listed or expected_entries.get(key) != entry:
+            errors.append(f"registry entry does not match a unique canonical role: {key!r}")
+        else:
+            listed.add(key)
+    if listed != ids:
+        errors.append(f"registry does not cover {len(ids - listed)} canonical roles")
     errors.extend(validate_collaboration_index(ids))
     if errors:
         print(json.dumps({"valid": False, "errors": errors}, indent=2)); return 1
