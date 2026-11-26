@@ -3,13 +3,15 @@
 from __future__ import annotations
 import argparse
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from videoops.audio_qa import contained, inspect_audio
+from videoops.audio_qa import MEDIA_INPUT_OPTIONS, contained, inspect_audio
+from videoops.media_contracts import read_json, write_json
 
 
 def main() -> int:
@@ -26,15 +28,17 @@ def main() -> int:
         output = workspace / output
     if not output.resolve().is_relative_to(workspace):
         parser.error("output must remain inside workspace")
+    if output.resolve() == (workspace / args.video).resolve():
+        parser.error("output must be distinct from the candidate")
     failures, checks = [], {}
     try:
         candidate = contained(workspace, args.video)
-        config = json.loads(contained(workspace, args.audio_config).read_text()) if args.audio_config else {}
+        config = read_json(contained(workspace, args.audio_config)) if args.audio_config else {}
         audio_report = None
         if args.audio_only:
             audio_report = inspect_audio(workspace, args.video, **config)
         else:
-            platform = json.loads(contained(workspace, "intake/platform.json").read_text())
+            platform = read_json(contained(workspace, "intake/platform.json"))
             quality_path = ROOT / "config/media-quality.json"
             quality = json.loads(quality_path.read_text()) if quality_path.is_file() else {}
             supported = quality.get("supported_outputs")
@@ -44,7 +48,8 @@ def main() -> int:
                 checks["supported_output_profile"] = matched
                 if not matched:
                     failures.append("platform output profile is not in the tested compatibility matrix")
-            probe = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-show_format", "-of", "json", str(candidate)], capture_output=True, timeout=120)
+            fields = "stream=codec_type,codec_name,width,height,r_frame_rate:format=duration"
+            probe = subprocess.run(["ffprobe", "-v", "error", *MEDIA_INPUT_OPTIONS, "-show_entries", fields, "-of", "json", str(candidate)], capture_output=True, timeout=120)
             if probe.returncode:
                 raise ValueError("ffprobe failed")
             raw = json.loads(probe.stdout)
@@ -62,7 +67,9 @@ def main() -> int:
                 if platform.get("video_codec") and platform["video_codec"] != visual["codec_name"]:
                     failures.append("video codec does not match platform contract")
             duration = float(raw["format"].get("duration", 0))
-            expected = platform.get("render_duration_seconds", platform.get("fixture_duration_seconds", platform["target_duration_seconds"]))
+            if not math.isfinite(duration) or duration <= 0:
+                raise ValueError("invalid render duration")
+            expected = next(platform[key] for key in ("render_duration_seconds", "fixture_duration_seconds", "target_duration_seconds") if key in platform)
             checks["duration_seconds"] = duration
             if abs(duration - expected) > platform.get("duration_tolerance_seconds", quality.get("duration_tolerance_seconds", .1)):
                 failures.append("render duration outside platform tolerance")
@@ -83,12 +90,11 @@ def main() -> int:
         if audio_report:
             checks["audio"] = audio_report
             failures.extend(audio_report["deterministic"]["failures"])
-    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, KeyError, TypeError, StopIteration, subprocess.TimeoutExpired):
         failures.append("invalid or unavailable media/configuration")
     report = {"contract": "kujo-videoops/media-qa/v1", "passed": not failures, "video": args.video, "checks": checks, "failures": failures,
               "perceptual_review": "REVIEW_INCOMPLETE", "listening_exercised": False}
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    write_json(workspace, str(output.relative_to(workspace)), report)
     print(json.dumps(report, indent=2, allow_nan=False))
     return 0 if not failures else 1
 

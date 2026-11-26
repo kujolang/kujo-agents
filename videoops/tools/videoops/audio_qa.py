@@ -17,8 +17,35 @@ import time
 import sys
 from pathlib import Path
 from typing import Any
+from .media_contracts import MAX_JSON_BYTES, open_regular, read_bounded
 
 CONTRACT = "kujo-videoops/audio-qa/v1"
+MEDIA_INPUT_OPTIONS = (
+    "-protocol_whitelist", "file,pipe",
+    "-format_whitelist", "wav,mp3,mov,matroska,webm,ogg,flac,aac",
+)
+
+
+def file_identity(path: Path):
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def file_digest(path: Path) -> str:
+    checksum = hashlib.sha256()
+    with open_regular(path) as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
+def decode_with_digest(path: Path):
+    identity = file_identity(path)
+    samples, metadata = decode(path)
+    checksum = file_digest(path)
+    if identity != file_identity(path):
+        raise ValueError("audio source changed during inspection")
+    return samples, metadata, checksum
 
 
 def contained(workspace: Path, relative: str) -> Path:
@@ -96,7 +123,7 @@ def decode(path: Path, *, max_decoded_bytes: int = 128 * 1024 * 1024, max_durati
         raise ValueError("invalid audio resource limits")
     # Reject manifests/playlists before probing: the file protocol alone would
     # still allow them to reference another local file outside the workspace.
-    with path.open("rb") as source:
+    with open_regular(path) as source:
         header = source.read(16)
     binary_media = (header.startswith((b"RIFF", b"RF64", b"fLaC", b"OggS", b"ID3", b"\x1a\x45\xdf\xa3"))
                     or header[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free")
@@ -104,7 +131,8 @@ def decode(path: Path, *, max_decoded_bytes: int = 128 * 1024 * 1024, max_durati
     if not binary_media:
         raise ValueError("unsupported binary media container; playlists are not allowed")
     # Protocol allowlist prevents playlist input from contacting external URLs.
-    info = json.loads(_run(["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-show_format", "-of", "json", str(path)]).stdout)
+    fields = "stream=codec_type,codec_name,sample_rate,channels,duration,bits_per_raw_sample,bits_per_sample:format=duration"
+    info = json.loads(_run(["ffprobe", "-v", "error", *MEDIA_INPUT_OPTIONS, "-show_entries", fields, "-of", "json", str(path)]).stdout)
     stream = next((s for s in info.get("streams", []) if s.get("codec_type") == "audio"), None)
     if not stream:
         raise ValueError("audio stream missing")
@@ -114,7 +142,7 @@ def decode(path: Path, *, max_decoded_bytes: int = 128 * 1024 * 1024, max_durati
     duration = _finite(stream.get("duration", info.get("format", {}).get("duration")))
     if duration is not None and (duration > max_duration_seconds or duration * rate * channels * 8 > max_decoded_bytes):
         raise ValueError("audio exceeds duration or decoded memory limit")
-    data = _bounded_decode(["ffmpeg", "-v", "error", "-xerror", "-protocol_whitelist", "file,pipe", "-i", str(path), "-map", "0:a:0", "-vn", "-f", "f64le", "-acodec", "pcm_f64le", "pipe:1"], min(max_decoded_bytes, int(max_duration_seconds * rate * channels * 8)))
+    data = _bounded_decode(["ffmpeg", "-v", "error", "-xerror", *MEDIA_INPUT_OPTIONS, "-i", str(path), "-map", "0:a:0", "-vn", "-f", "f64le", "-acodec", "pcm_f64le", "pipe:1"], min(max_decoded_bytes, int(max_duration_seconds * rate * channels * 8)))
     samples = array.array("d")
     samples.frombytes(data)
     if sys.byteorder != "little":
@@ -333,8 +361,9 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
             if items is not None and (not isinstance(items, list) or any(not isinstance(item, dict) for item in items)):
                 raise ValueError("stems and cues must be arrays of objects")
         path = contained(workspace, relative_path)
+        identity = file_identity(path)
         pcm, meta = decode(path)
-        report["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        report["sha256"] = file_digest(path)
         checks["stream"] = meta
         checks["levels"] = levels(pcm)
         checks["integer_pcm_rail_hits"] = integer_rail_hits(pcm, meta["codec"], meta["bits_per_raw_sample"])
@@ -349,7 +378,7 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
             failures.append("clipped channel samples exceed limit")
         if meta["audio_stream_count"] != 1:
             failures.append("unexpected additional audio streams")
-        measurement = _run(["ffmpeg", "-hide_banner", "-nostats", "-protocol_whitelist", "file,pipe", "-i", str(path), "-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1:print_format=json", "-f", "null", "-"])
+        measurement = _run(["ffmpeg", "-hide_banner", "-nostats", *MEDIA_INPUT_OPTIONS, "-i", str(path), "-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1:print_format=json", "-f", "null", "-"])
         match = re.search(rb'\{\s*"input_i".*?\}', measurement.stderr, re.S)
         if not match:
             raise ValueError("loudness and true peak unavailable")
@@ -370,7 +399,8 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
         else:
             alignment_errors = []
         if captions:
-            caption_segments = parse_srt(contained(workspace, captions).read_text())
+            caption = read_bounded(contained(workspace, captions), MAX_JSON_BYTES)
+            caption_segments = parse_srt(caption.decode("utf-8"))
             failures.extend("captions: " + x for x in validate_segments(caption_segments, meta["duration_seconds"]))
             checks["caption_count"] = len(caption_segments)
         elif requirements.get("captions_required"):
@@ -390,11 +420,11 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
             source = contained(workspace, preservation["original"])
             if source == path:
                 raise ValueError("preserved original and derivative must be different files")
-            original, original_meta = decode(source)
+            original, original_meta, original_hash = decode_with_digest(source)
             if (meta["sample_rate"], meta["channels"]) != (original_meta["sample_rate"], original_meta["channels"]):
                 raise ValueError("preservation requires equal sample rate and channels")
             checks["preservation"] = compare_preservation(original, pcm, meta["sample_rate"], meta["channels"], preservation.get("edit_ranges", []), tolerance=preservation.get("tolerance", 1e-6), expected_gain=preservation.get("expected_gain", 1))
-            checks["preservation"]["original_sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+            checks["preservation"]["original_sha256"] = original_hash
             if not checks["preservation"]["passed"]:
                 failures.append("speech samples changed outside declared edits")
         checks["stems"] = []
@@ -404,7 +434,7 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
             if stem.get("role") not in ("voice", "music", "sfx", "source_video"):
                 raise ValueError("unknown stem role")
             stem_path = contained(workspace, stem["path"])
-            actual_hash = hashlib.sha256(stem_path.read_bytes()).hexdigest()
+            actual_hash = file_digest(stem_path)
             if stem.get("sha256") != actual_hash or not stem.get("receipt"):
                 failures.append("stem provenance hash or receipt missing/mismatched")
             else:
@@ -417,27 +447,35 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
         for cue in cues or []:
             before_path = contained(workspace, cue["reference"])
             after_path = contained(workspace, cue.get("candidate", relative_path))
-            before, before_meta = decode(before_path)
-            after, after_meta = decode(after_path)
+            before, before_meta, before_hash = decode_with_digest(before_path)
+            if after_path == path:
+                after, after_meta, after_hash = pcm, meta, report["sha256"]
+            else:
+                after, after_meta, after_hash = decode_with_digest(after_path)
             if (before_meta["sample_rate"], before_meta["channels"]) != (after_meta["sample_rate"], after_meta["channels"]):
                 raise ValueError("cue comparison requires equal sample rate and channels")
             result = compare_cue(before, after, before_meta["sample_rate"], before_meta["channels"], cue["start"], cue["end"], maximum_peak_increase_db=cue.get("maximum_peak_increase_db", 0), maximum_rms_increase_db=cue.get("maximum_rms_increase_db", 0))
-            result.update({"reference_sha256": hashlib.sha256(before_path.read_bytes()).hexdigest(), "candidate_sha256": hashlib.sha256(after_path.read_bytes()).hexdigest(),
+            result.update({"reference_sha256": before_hash, "candidate_sha256": after_hash,
                            "reference_stream": before_meta, "candidate_stream": after_meta, "id": cue["id"], "stage": cue.get("stage", "final_encoded"), "scope": cue.get("scope", "mixed-window; energy not attributable to SFX alone"),
                            "narration_overlap_seconds": _overlap(cue["start"], cue["end"], alignment or []) if not alignment_errors else None})
             # Threshold activity shows synchronization evidence, not which source caused it.
             window = _window(after, after_meta["sample_rate"], after_meta["channels"], cue["start"], cue["end"])
             threshold = 10 ** (cue.get("activity_dbfs", -45) / 20)
-            active = [i // after_meta["channels"] for i, value in enumerate(window) if abs(value) > threshold]
-            result["first_activity_seconds"] = cue["start"] + min(active) / after_meta["sample_rate"] if active else None
-            if cue.get("activity_required") and not active:
+            first = next((i for i, value in enumerate(window) if abs(value) > threshold), None)
+            result["first_activity_seconds"] = (
+                cue["start"] + (first // after_meta["channels"]) / after_meta["sample_rate"]
+                if first is not None else None
+            )
+            if cue.get("activity_required") and first is None:
                 failures.append(f"cue {cue['id']}: expected activity absent")
-            if active and "maximum_onset_delay_seconds" in cue and result["first_activity_seconds"] - cue["start"] > cue["maximum_onset_delay_seconds"]:
+            if first is not None and "maximum_onset_delay_seconds" in cue and result["first_activity_seconds"] - cue["start"] > cue["maximum_onset_delay_seconds"]:
                 failures.append(f"cue {cue['id']}: activity onset late")
             checks["cues"].append(result)
             if not result["passed"]:
                 failures.append(f"cue {cue['id']}: peak/RMS increase exceeds declared limit")
-    except (ValueError, KeyError, TypeError, OverflowError, json.JSONDecodeError) as exc:
+        if identity != file_identity(path):
+            raise ValueError("audio source changed during inspection")
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         # Static diagnostics only; no raw ffmpeg/provider output.
         failures.append(str(exc) if isinstance(exc, ValueError) and not isinstance(exc, json.JSONDecodeError) else "invalid audio QA declaration")
     report["deterministic"]["status"] = "PASS" if not failures else "FAIL"
