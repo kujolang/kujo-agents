@@ -59,15 +59,23 @@ def credential(ref):
     elif ref['kind'] == 'keychain' and platform.system() == 'Darwin' and shutil.which('security'):
         args = ['security','find-generic-password','-s',ref['name'],'-w']
         if ref.get('account'): args.extend(['-a',ref['account']])
-        p = subprocess.run(args,capture_output=True,timeout=15)
-        if p.returncode == 0: value = p.stdout.decode().strip()
+        value = read_credential_command(args)
     elif ref['kind'] == 'secret-service' and shutil.which('secret-tool'):
         args = ['secret-tool','lookup','service',ref['name']]
         if ref.get('account'): args.extend(['account',ref['account']])
-        p = subprocess.run(args,capture_output=True,timeout=15)
-        if p.returncode == 0: value = p.stdout.decode().strip()
+        value = read_credential_command(args)
     if not value or '\n' in value or '\r' in value: raise MediaError('CREDENTIAL_UNAVAILABLE')
     return value
+
+
+def read_credential_command(args):
+    try:
+        result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15)
+        if result.returncode == 0:
+            return result.stdout.decode('utf-8').strip()
+    except (OSError, subprocess.TimeoutExpired, UnicodeError):
+        raise MediaError('CREDENTIAL_UNAVAILABLE') from None
+    return None
 
 def response_error(response):
     if response.status in (401,403): return 'HTTP_UNAUTHORIZED'

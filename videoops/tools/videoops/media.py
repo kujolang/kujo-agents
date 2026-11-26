@@ -9,13 +9,14 @@ import fcntl
 import os
 import shutil
 import sqlite3
+import stat
 import subprocess
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from .media_contracts import (MediaError, artifact, canonical, contained, digest, now,
-                              read_json, validate, verify_ref, write_json)
+                              read_json, read_verified, validate, verify_ref, write_json)
 from .media_providers import (CAPABILITIES, SUPPORTED, Transport, credential, prepare,
                               decode, inspect_account)
 
@@ -32,8 +33,9 @@ def future(value):
 
 def probe(path):
     try:
+        fields = 'stream=codec_type,codec_name,sample_rate,channels:format=duration'
         reply = subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
-            '-format_whitelist','wav,mp3,mov,matroska,webm,ogg,flac,aac','-show_streams','-show_format','-of','json',str(path)],capture_output=True,timeout=30)
+            '-format_whitelist','wav,mp3,mov,matroska,webm,ogg,flac,aac','-show_entries',fields,'-of','json',str(path)],capture_output=True,timeout=30)
         if reply.returncode: raise MediaError('INVALID_MEDIA')
         info = json.loads(reply.stdout); streams = info['streams']
         if not streams or not all(s['codec_type'] in ('audio','video') for s in streams):
@@ -51,7 +53,7 @@ class MediaService:
         self.root = Path(workspace).resolve(strict=True)
         self.transport = transport or Transport()
         state = contained(self.root,'.videoops-media/state.sqlite3')
-        state.parent.mkdir(parents=True,exist_ok=True)
+        state.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db = state
         with self.transaction() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY, body TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0);
@@ -59,17 +61,20 @@ class MediaService:
                  state TEXT NOT NULL, dispatched INTEGER NOT NULL DEFAULT 0, credits REAL NOT NULL, cost REAL NOT NULL, result TEXT, disposition TEXT, request TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS audit (at TEXT NOT NULL, action TEXT NOT NULL, resource TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS inspections (id INTEGER PRIMARY KEY, authorization_id TEXT, at TEXT, result TEXT);
+                CREATE INDEX IF NOT EXISTS requests_fingerprint ON requests(fingerprint);
+                CREATE INDEX IF NOT EXISTS dispatched_requests_authorization ON requests(authorization_id) WHERE dispatched=1;
+                CREATE INDEX IF NOT EXISTS inspections_authorization ON inspections(authorization_id);
                 ''')
         os.chmod(state,0o600)
 
     @contextmanager
-    def transaction(self):
+    def transaction(self, *, write=True):
         # Re-check containment on every open, not only at construction.
         contained(self.root,'.videoops-media/state.sqlite3')
         db = sqlite3.connect(self.db,timeout=30,isolation_level=None)
         db.row_factory = sqlite3.Row
         try:
-            db.execute('BEGIN IMMEDIATE')
+            db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
             yield db
             db.commit()
         except BaseException:
@@ -77,7 +82,7 @@ class MediaService:
         finally: db.close()
 
     def authorize(self, value, *, local_authorized=False):
-        if not local_authorized: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
+        if local_authorized is not True: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
         validate('media-authorization',value)
         if Path(value['workspace']).resolve() != self.root or not future(value['expires_at']):
             raise MediaError('AUTHORIZATION_INVALID')
@@ -91,7 +96,7 @@ class MediaService:
         return {'authorization_id':value['authorization_id'],'authorized':True}
 
     def revoke(self, aid, *, local_authorized=False):
-        if not local_authorized: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
+        if local_authorized is not True: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
         with self.transaction() as db:
             count = db.execute('UPDATE grants SET revoked=1 WHERE id=?',(aid,)).rowcount
             db.execute('INSERT INTO audit VALUES (?,?,?)',(now(),'revoke',aid))
@@ -147,7 +152,7 @@ class MediaService:
             'available':all(deps.values()),'authentication':'not_checked','entitlement':'unknown',
             'authorization':'not_checked','executable':False,'tested':'not_checked',
             'providers':self.providers()['providers']}
-        with self.transaction() as db:
+        with self.transaction(write=False) as db:
             rows=db.execute('SELECT result FROM requests WHERE result IS NOT NULL').fetchall()
             results=[json.loads(row[0]) for row in rows]
             result['test_evidence']=[{'provider':v['provider'],'capability':v['capability'],
@@ -169,7 +174,7 @@ class MediaService:
         return result
 
     def inspect(self, aid, *, local_authorized=False):
-        if not local_authorized: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
+        if local_authorized is not True: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
         with self.transaction() as db:
             g = self._grant(db,aid)
             if g['provider']!='elevenlabs': raise MediaError('UNSUPPORTED_CAPABILITY')
@@ -194,19 +199,19 @@ class MediaService:
         return result
 
     def status(self, request_id):
-        with self.transaction() as db:
+        with self.transaction(write=False) as db:
             row=db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
-            if not row: raise MediaError('REQUEST_NOT_FOUND')
-            if row['result']: return self._cached(row)
-            return {'request_id':request_id,'state':'UNKNOWN_OUTCOME',
-                    'dispatch_state':row['state'],'retry_allowed':False}
+        if not row: raise MediaError('REQUEST_NOT_FOUND')
+        if row['result']: return self._cached(row)
+        return {'request_id':request_id,'state':'UNKNOWN_OUTCOME',
+                'dispatch_state':row['state'],'retry_allowed':False}
 
     def reconcile(self, request_id, disposition, *, local_authorized=False):
         with self._request_lock(request_id,blocking=False):
             return self._reconcile(request_id,disposition,local_authorized=local_authorized)
 
     def _reconcile(self, request_id, disposition, *, local_authorized=False):
-        if not local_authorized: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
+        if local_authorized is not True: raise MediaError('LOCAL_AUTHORIZATION_REQUIRED')
         if disposition not in ('confirmed-failed','confirmed-cancelled'): raise MediaError('INVALID_DISPOSITION')
         with self.transaction() as db:
             row=db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
@@ -237,8 +242,10 @@ class MediaService:
         if not isinstance(request_id,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,99}',request_id):
             raise MediaError('INVALID_REQUEST_ID')
         path=contained(self.root,f'.videoops-media/{request_id}.lock')
-        fd=os.open(path,os.O_CREAT | os.O_RDWR | getattr(os,'O_NOFOLLOW',0),0o600)
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
         try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise MediaError('INVALID_ARTIFACT')
             try: fcntl.flock(fd,fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
             except BlockingIOError: raise MediaError('REQUEST_ACTIVE') from None
             yield
@@ -262,9 +269,8 @@ class MediaService:
         if len(matches)!=1 or matches[0].get('requirement_id')!=r['requirement_id']:
             raise MediaError('MANIFEST_REQUIREMENT_MISMATCH')
         if not local and matches[0]['status']!='GENERATE': raise MediaError('EXPLICIT_GENERATE_REQUIRED')
-        source=verify_ref(self.root,r['input']); verify_ref(self.root,r['rights']['evidence'])
-        input_bytes=source.read_bytes()
-        if digest(input_bytes)!=r['input']['sha256']: raise MediaError('ARTIFACT_HASH_MISMATCH')
+        input_bytes = read_verified(self.root, r['input'])
+        verify_ref(self.root, r['rights']['evidence'])
         if local and (r['authorization_id'] is not None or r['budget']['max_cost'] or r['budget']['max_credits']):
             raise MediaError('LOCAL_IMPORT_REQUIRES_ZERO_BUDGET')
         fp=fingerprint(r); result=self._result(r,fp)
@@ -281,9 +287,11 @@ class MediaService:
             if prior:
                 if prior['request']!=canonical(r): raise MediaError('REQUEST_ID_CONFLICT')
                 return self._cached(prior) if prior['result'] else {'request_id':r['request_id'],'state':'UNKNOWN_OUTCOME','retry_allowed':False}
-            duplicates=db.execute('SELECT * FROM requests WHERE fingerprint=?',(fp,)).fetchall()
-            if duplicates:
-                prior=duplicates[-1]
+            prior = db.execute(
+                'SELECT id, disposition, request FROM requests WHERE fingerprint=? ORDER BY rowid DESC LIMIT 1',
+                (fp,),
+            ).fetchone()
+            if prior:
                 if not prior['disposition'] or r['retry_of']!=prior['id'] or r['attempt']!=json.loads(prior['request'])['attempt']+1:
                     raise MediaError('DUPLICATE_REQUEST_REQUIRES_DISPOSITION')
             elif r['attempt']!=1 or r['retry_of'] is not None: raise MediaError('INVALID_ATTEMPT_LINEAGE')
@@ -377,16 +385,20 @@ class MediaService:
 
     def _artifacts(self,result):
         validate('media-result',result)
-        write_json(self.root,result['receipt_path'],result)
         manifest=read_json(contained(self.root,MANIFEST,must_exist=True))
-        for entry in manifest['assets']:
-            if entry['id']==result['asset_id']:
-                entry['media_result']=result['receipt_path']
-                entry['acquisition_status']='resolved' if result['state']=='SUCCESS' else 'blocked' if result['state'] in ('BLOCKED','UNSUPPORTED','UNKNOWN_OUTCOME') else 'failed'
-                if result['state']=='SUCCESS': entry['path']=(result['derived'] or [result['original']])[0]['path']
-        write_json(self.root,MANIFEST,manifest)
+        matches = [entry for entry in manifest['assets'] if entry['id'] == result['asset_id']]
+        if len(matches) != 1 or matches[0].get('requirement_id') != result['requirement_id']:
+            raise MediaError('MANIFEST_REQUIREMENT_MISMATCH')
+        entry = matches[0]
+        entry['media_result'] = result['receipt_path']
+        entry['acquisition_status'] = 'blocked' if result['state'] in ('BLOCKED','UNSUPPORTED','UNKNOWN_OUTCOME') else 'failed'
+        if result['state'] == 'SUCCESS':
+            entry['path'] = (result['derived'] or [result['original']])[0]['path']
+            entry['acquisition_status'] = 'resolved'
+        write_json(self.root,result['receipt_path'],result)
         write_json(self.root,result['handoff_path'],{'schema':'videoops-media-handoff/v1',
             'request_id':result['request_id'],'asset_id':result['asset_id'],'state':result['state'],
             'media_result':artifact(self.root,result['receipt_path']),
             'next_role':'video-hyperframes-editor' if result['state']=='SUCCESS' else 'producer',
             'usage_approval':'unchanged','perceptual_review':'REVIEW_INCOMPLETE'})
+        write_json(self.root,MANIFEST,manifest)

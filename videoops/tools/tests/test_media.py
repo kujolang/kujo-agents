@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from videoops.media import MediaService, fingerprint
-from videoops.media_contracts import MediaError, artifact, read_json, validate, write_json
+from videoops.media_contracts import MediaError, artifact, read_bounded, read_json, validate, write_json
 from videoops.media_providers import Response, Transport, prepare, inspect_account, NoRedirect
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -193,17 +193,56 @@ class MediaTests(unittest.TestCase):
         result=self.service.reconcile('one','confirmed-failed',local_authorized=True)
         self.assertEqual(result['state'],'FAILED');self.assertFalse(self.fake.calls)
     def test_input_mutation_does_not_change_authorized_body(self):
-        self.grant();r=self.request();original=Path.read_bytes;count=0
-        def mutate(path):
-            nonlocal count
-            data=original(path)
-            if path.resolve()==(self.root/'script.txt').resolve():
-                count+=1
-                if count==1:path.write_text('Different text after validation')
+        self.grant()
+        request = self.request()
+        script = self.root / 'script.txt'
+        original = script.read_text()
+        def mutate(path, maximum_bytes):
+            data = read_bounded(path, maximum_bytes)
+            if path == script.resolve():
+                path.write_text('Different text after admission')
             return data
-        with patch.object(Path,'read_bytes',mutate):
-            with self.assertRaisesRegex(MediaError,'HASH_MISMATCH'): self.service.execute(r)
-        self.assertFalse(self.fake.calls)
+        with patch('videoops.media_contracts.read_bounded', mutate):
+            self.assertEqual(self.service.execute(request)['state'], 'SUCCESS')
+        self.assertEqual(self.fake.calls[0][2]['text'], original)
+        with self.assertRaisesRegex(MediaError, 'HASH_MISMATCH'):
+            self.service.execute(request)
+        self.assertEqual(len(self.fake.calls), 1)
+
+    def test_json_writes_preserve_existing_temporary_sibling(self):
+        sibling = self.root / 'settings.tmp'
+        sibling.write_text('existing local settings')
+        write_json(self.root, 'settings.json', {'value': 7})
+        self.assertEqual(read_json(self.root / 'settings.json'), {'value': 7})
+        self.assertEqual(sibling.read_text(), 'existing local settings')
+
+    def test_oversized_artifact_rejected_before_read(self):
+        large = self.root / 'large.wav'
+        with large.open('wb') as stream:
+            stream.truncate(128_000_001)
+        with self.assertRaisesRegex(MediaError, 'ARTIFACT_TOO_LARGE'):
+            artifact(self.root, 'large.wav')
+
+    def test_result_does_not_resolve_a_reassigned_requirement(self):
+        self.grant()
+        request = self.request()
+        original_request = self.fake.request
+
+        def reassign(*args, **kwargs):
+            response = original_request(*args, **kwargs)
+            manifest = read_json(self.root / 'assets/asset-manifest.json')
+            manifest['assets'][0]['requirement_id'] = 'new-requirement'
+            write_json(self.root, 'assets/asset-manifest.json', manifest)
+            return response
+
+        with patch.object(self.fake, 'request', reassign):
+            with self.assertRaisesRegex(MediaError, 'MANIFEST_REQUIREMENT_MISMATCH'):
+                self.service.execute(request)
+        entry = read_json(self.root / 'assets/asset-manifest.json')['assets'][0]
+        self.assertEqual(entry['requirement_id'], 'new-requirement')
+        self.assertNotIn('acquisition_status', entry)
+        self.assertEqual(self.service.status(request['request_id'])['state'], 'UNKNOWN_OUTCOME')
+        self.assertEqual(len(self.fake.calls), 1)
     def test_offline_doctor_evaluates_scope_and_reports_evidence(self):
         self.grant();r=self.request();d=self.service.doctor(r)
         self.assertTrue(d['executable']);self.assertFalse(self.fake.calls)
