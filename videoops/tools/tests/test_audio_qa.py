@@ -240,6 +240,16 @@ class DecodeTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(source.read_bytes(), before)
 
+    def test_cli_qa_output_cannot_overwrite_configuration(self):
+        config = self.root / "qa.json"
+        config.write_text('{"requirements": {"channels": 1}}')
+        before = config.read_bytes()
+        result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--audio-only", "--video",
+                                 "voice.wav", "--audio-config", "qa.json", "--output", "qa.json"],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(config.read_bytes(), before)
+
     def test_cli_platform_uses_explicit_render_duration_without_target(self):
         platform = {"width": 64, "height": 64, "fps": 10, "render_duration_seconds": 1}
         (self.root / "intake").mkdir()
@@ -250,12 +260,14 @@ class DecodeTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertTrue(json.loads(result.stdout)["passed"])
-        platform["duration_tolerance_seconds"] = float("nan")
-        (self.root / "intake/platform.json").write_text(json.dumps(platform))
-        result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--video", "silent.mp4"],
-                                capture_output=True, text=True)
-        self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
-        self.assertFalse(json.loads(result.stdout)["passed"])
+        for key in ("duration_tolerance_seconds", "fps_tolerance"):
+            with self.subTest(key=key):
+                invalid = {**platform, key: float("nan")}
+                (self.root / "intake/platform.json").write_text(json.dumps(invalid))
+                result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--video", "silent.mp4"],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
+                self.assertFalse(json.loads(result.stdout)["passed"])
 
     def test_cli_audio_only(self):
         result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--audio-only", "--video", "voice.wav"], capture_output=True, text=True)

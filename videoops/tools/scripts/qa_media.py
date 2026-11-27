@@ -69,7 +69,12 @@ def main() -> int:
                 checks.update({"width": visual["width"], "height": visual["height"], "fps": fps, "video_codec": visual["codec_name"]})
                 if any(visual[key] != platform[key] for key in ("width", "height")):
                     failures.append("render dimensions do not match platform contract")
-                if abs(fps - platform["fps"]) > platform.get("fps_tolerance", quality.get("fps_tolerance", .01)):
+                expected_fps = platform["fps"]
+                fps_tolerance = platform.get("fps_tolerance", quality.get("fps_tolerance", .01))
+                if (not math.isfinite(expected_fps) or expected_fps <= 0 or
+                        not math.isfinite(fps_tolerance) or fps_tolerance < 0):
+                    raise ValueError("invalid platform frame rate")
+                if fps <= 0 or abs(fps - expected_fps) > fps_tolerance:
                     failures.append("render FPS does not match platform contract")
                 if platform.get("video_codec") and platform["video_codec"] != visual["codec_name"]:
                     failures.append("video codec does not match platform contract")
