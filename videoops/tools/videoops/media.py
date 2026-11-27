@@ -223,7 +223,7 @@ class MediaService:
             result.update(state=state,error='CANCELLED_BY_OPERATOR' if state=='CANCELLED' else 'UNKNOWN_DISPATCH_OUTCOME')
             db.execute('UPDATE requests SET state=?,disposition=?,result=? WHERE id=?',(state,disposition,canonical(result),request_id))
             db.execute('INSERT INTO audit VALUES (?,?,?)',(now(),disposition,request_id))
-            write_json(self.root,result['receipt_path'],result)
+            self._artifacts(result, reconciliation=True)
         return result
 
     def _result(self, r, fp):
@@ -257,12 +257,19 @@ class MediaService:
         with self._request_lock(request['request_id']):
             return self._execute(request,operation=operation)
 
-    def _execute(self, request, *, operation='generate'):
-        r=validate('media-request',request)
+    def _execute(self, r, *, operation='generate'):
         local=operation=='import'
         if operation not in ('generate','import'): raise MediaError('UNSUPPORTED_CAPABILITY')
         if local != (r['provider']=='local' and r['capability']=='local_import'):
             raise MediaError('UNSUPPORTED_CAPABILITY')
+        request_json = canonical(r)
+        with self.transaction(write=False) as db:
+            prior = db.execute('SELECT request, result FROM requests WHERE id=?', (r['request_id'],)).fetchone()
+        if prior:
+            if prior['request'] != request_json:
+                raise MediaError('REQUEST_ID_CONFLICT')
+            return self._cached(prior) if prior['result'] else {
+                'request_id': r['request_id'], 'state': 'UNKNOWN_OUTCOME', 'retry_allowed': False}
         # Explicit entry and lineage must precede generation. Usage approval is independent.
         manifest=read_json(contained(self.root,MANIFEST,must_exist=True))
         matches=[a for a in manifest['assets'] if a['id']==r['asset_id']]
@@ -274,38 +281,33 @@ class MediaService:
         if local and (r['authorization_id'] is not None or r['budget']['max_cost'] or r['budget']['max_credits']):
             raise MediaError('LOCAL_IMPORT_REQUIRES_ZERO_BUDGET')
         fp=fingerprint(r); result=self._result(r,fp)
-        path=body=key=None
-        started=time.monotonic()
-        if not local:
-            try: path,body=prepare(r,input_bytes.decode('utf-8'))
-            except UnicodeError: raise MediaError('INVALID_TEXT_ARTIFACT') from None
-            except MediaError as exc:
-                result.update(state='UNSUPPORTED',error=exc.code)
-                return self._store_preflight(r,fp,result)
+        path = body = key = None
+        started = time.monotonic()
         with self.transaction() as db:
-            prior=db.execute('SELECT * FROM requests WHERE id=?',(r['request_id'],)).fetchone()
+            prior = db.execute('SELECT id, disposition, request FROM requests WHERE fingerprint=? ORDER BY rowid DESC LIMIT 1', (fp,)).fetchone()
             if prior:
-                if prior['request']!=canonical(r): raise MediaError('REQUEST_ID_CONFLICT')
-                return self._cached(prior) if prior['result'] else {'request_id':r['request_id'],'state':'UNKNOWN_OUTCOME','retry_allowed':False}
-            prior = db.execute(
-                'SELECT id, disposition, request FROM requests WHERE fingerprint=? ORDER BY rowid DESC LIMIT 1',
-                (fp,),
-            ).fetchone()
-            if prior:
-                if not prior['disposition'] or r['retry_of']!=prior['id'] or r['attempt']!=json.loads(prior['request'])['attempt']+1:
+                if not prior['disposition'] or r['retry_of'] != prior['id'] or r['attempt'] != json.loads(prior['request'])['attempt'] + 1:
                     raise MediaError('DUPLICATE_REQUEST_REQUIRES_DISPOSITION')
-            elif r['attempt']!=1 or r['retry_of'] is not None: raise MediaError('INVALID_ATTEMPT_LINEAGE')
+            elif r['attempt'] != 1 or r['retry_of'] is not None:
+                raise MediaError('INVALID_ATTEMPT_LINEAGE')
             if not local:
+                try:
+                    path, body = prepare(r, input_bytes.decode('utf-8'))
+                except UnicodeError:
+                    raise MediaError('INVALID_TEXT_ARTIFACT') from None
+                except MediaError as exc:
+                    result.update(state='UNSUPPORTED', error=exc.code)
+                    return self._persist(db, r, fp, result, credits=0, cost=0)
                 try:
                     grant=self._scope(db,r); key=credential(grant['credential_ref'])
                 except MediaError as exc:
                     result.update(state='BLOCKED',error=exc.code if exc.code in ('AUTHORIZATION_REQUIRED','AUTHORIZATION_INVALID','BUDGET_EXHAUSTED','ENTITLEMENT_UNKNOWN','ENTITLEMENT_DENIED','CREDENTIAL_UNAVAILABLE') else 'AUTHORIZATION_INVALID')
                     # No dispatch/reservation; retry needs a new request after fixing scope.
                     return self._persist(db,r,fp,result,credits=0,cost=0)
-                if key in canonical(r) or key.encode() in input_bytes:
+                if key in request_json or key.encode() in input_bytes:
                     raise MediaError('CREDENTIAL_UNAVAILABLE')
             db.execute('INSERT INTO requests VALUES (?,?,?,?,1,?,?,NULL,NULL,?)',
-                (r['request_id'],fp,r['authorization_id'],'DISPATCHING',r['budget']['max_credits'],r['budget']['max_cost'],canonical(r)))
+                (r['request_id'],fp,r['authorization_id'],'DISPATCHING',r['budget']['max_credits'],r['budget']['max_cost'],request_json))
         try:
             if local:
                 payload=input_bytes; alignment=rid=credits=None
@@ -369,36 +371,38 @@ class MediaService:
                 raise MediaError('ALIGNMENT_INVALID')
             previous=s; previous_end=e
 
-    def _store_preflight(self,r,fp,result):
-        with self.transaction() as db:
-            prior=db.execute('SELECT * FROM requests WHERE id=?',(r['request_id'],)).fetchone()
-            if prior:
-                if prior['request']!=canonical(r): raise MediaError('REQUEST_ID_CONFLICT')
-                return self._cached(prior) if prior['result'] else {'state':'UNKNOWN_OUTCOME','request_id':r['request_id']}
-            return self._persist(db,r,fp,result,credits=0,cost=0)
-
     def _persist(self,db,r,fp,result,*,credits,cost):
         db.execute('INSERT INTO requests VALUES (?,?,?,?,0,?,?,?,NULL,?)',
             (r['request_id'],fp,r['authorization_id'],result['state'],credits,cost,canonical(result),canonical(r)))
         self._artifacts(result)
         return result
 
-    def _artifacts(self,result):
-        validate('media-result',result)
-        manifest=read_json(contained(self.root,MANIFEST,must_exist=True))
-        matches = [entry for entry in manifest['assets'] if entry['id'] == result['asset_id']]
-        if len(matches) != 1 or matches[0].get('requirement_id') != result['requirement_id']:
+    def _artifacts(self, result, *, reconciliation=False):
+        validate('media-result', result)
+        manifest_path = contained(self.root, MANIFEST, must_exist=not reconciliation)
+        manifest = read_json(manifest_path) if manifest_path.exists() else None
+        entry = None
+        if manifest is not None:
+            matches = [item for item in manifest['assets'] if item['id'] == result['asset_id']]
+            if len(matches) == 1 and matches[0].get('requirement_id') == result['requirement_id']:
+                entry = matches[0]
+        if entry is None and not reconciliation:
             raise MediaError('MANIFEST_REQUIREMENT_MISMATCH')
-        entry = matches[0]
-        entry['media_result'] = result['receipt_path']
-        entry['acquisition_status'] = 'blocked' if result['state'] in ('BLOCKED','UNSUPPORTED','UNKNOWN_OUTCOME') else 'failed'
-        if result['state'] == 'SUCCESS':
-            entry['path'] = (result['derived'] or [result['original']])[0]['path']
-            entry['acquisition_status'] = 'resolved'
-        write_json(self.root,result['receipt_path'],result)
+        write_json(self.root, result['receipt_path'], result)
         write_json(self.root,result['handoff_path'],{'schema':'videoops-media-handoff/v1',
             'request_id':result['request_id'],'asset_id':result['asset_id'],'state':result['state'],
             'media_result':artifact(self.root,result['receipt_path']),
             'next_role':'video-hyperframes-editor' if result['state']=='SUCCESS' else 'producer',
             'usage_approval':'unchanged','perceptual_review':'REVIEW_INCOMPLETE'})
-        write_json(self.root,MANIFEST,manifest)
+
+        if entry is None or (reconciliation and entry.get('media_result') not in (None, result['receipt_path'])):
+            return
+        if result['state'] != 'SUCCESS' and entry.get('acquisition_status') == 'resolved':
+            return
+        entry['media_result'] = result['receipt_path']
+        entry['acquisition_status'] = ('blocked' if result['state'] in ('BLOCKED', 'UNSUPPORTED', 'UNKNOWN_OUTCOME')
+                                       else 'failed')
+        if result['state'] == 'SUCCESS':
+            entry['path'] = (result['derived'] or [result['original']])[0]['path']
+            entry['acquisition_status'] = 'resolved'
+        write_json(self.root, MANIFEST, manifest)

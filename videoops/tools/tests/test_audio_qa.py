@@ -52,6 +52,16 @@ class SignalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_preservation(original, original, 100, 1, [[-.1, 1]])
 
+    def test_preservation_compares_complement_of_overlapping_edit_ranges(self):
+        original = [.1] * 20
+        derived = original.copy()
+        derived[2:12] = [0.] * 10
+        derived[14] = 0.
+        result = compare_preservation(original, derived, 10, 2, [[.3, .6], [.1, .4], [.8, .801]])
+        self.assertEqual(result["compared_channel_samples"], 10)
+        self.assertEqual(result["changed_channel_samples"], 1)
+        self.assertEqual(result["max_absolute_error"], .1)
+
     def test_mastering_energy_increase_even_when_peak_same(self):
         before = [.5] + [.01] * 99
         after = [.5] + [.1] * 99
@@ -221,6 +231,31 @@ class DecodeTests(unittest.TestCase):
         (self.root / "playlist.m3u8").write_text("#EXTM3U\nfile:///etc/passwd\n")
         with patch("videoops.audio_qa._run", side_effect=AssertionError("must not probe playlist")):
             self.assertFalse(inspect_audio(self.root, "playlist.m3u8")["passed"])
+
+    def test_cli_qa_output_cannot_overwrite_media(self):
+        source = self.root / "voice.wav"
+        before = source.read_bytes()
+        result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--audio-only",
+                                 "--video", "voice.wav", "--output", "voice.wav"], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_cli_platform_uses_explicit_render_duration_without_target(self):
+        platform = {"width": 64, "height": 64, "fps": 10, "render_duration_seconds": 1}
+        (self.root / "intake").mkdir()
+        (self.root / "intake/platform.json").write_text(json.dumps(platform))
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=size=64x64:rate=10",
+                        "-t", "1", "-c:v", "mpeg4", str(self.root / "silent.mp4")], check=True)
+        result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--video", "silent.mp4"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertTrue(json.loads(result.stdout)["passed"])
+        platform["duration_tolerance_seconds"] = float("nan")
+        (self.root / "intake/platform.json").write_text(json.dumps(platform))
+        result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--video", "silent.mp4"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
+        self.assertFalse(json.loads(result.stdout)["passed"])
 
     def test_cli_audio_only(self):
         result = subprocess.run(["python3", "scripts/qa_media.py", str(self.root), "--audio-only", "--video", "voice.wav"], capture_output=True, text=True)

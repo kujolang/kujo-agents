@@ -75,6 +75,21 @@ class MediaTests(unittest.TestCase):
             if cap=='sound_effects': self.assertIn('/sound-generation?',path);self.assertEqual(body['duration_seconds'],1)
             if cap=='music': self.assertIn('/music?',path);self.assertEqual(body['music_length_ms'],3000)
             self.assertEqual(result['usage']['credits'],2);self.assertIsNone(result['usage']['cost'])
+    def test_json_write_preserves_previous_artifact_on_serialization_failure(self):
+        path = self.root / 'test-result.json'
+        write_json(self.root, path.name, {'previous': True})
+        with self.assertRaises(ValueError):
+            write_json(self.root, path.name, {'invalid': float('nan')})
+        self.assertEqual(read_json(path), {'previous': True})
+        self.assertEqual(list(self.root.glob(f'.{path.name}-*')), [])
+
+    def test_large_json_preserves_size_error(self):
+        path = self.root / 'too-large.json'
+        with path.open('wb') as stream:
+            stream.truncate(8_000_001)
+        with self.assertRaisesRegex(MediaError, 'ARTIFACT_TOO_LARGE'):
+            read_json(path)
+
     def test_contract_unknown_fields_and_versions(self):
         for mut in ({'api_key':'do-not-accept'},{'schema':'v99'},{'attempt':0},{'settings':{'api_key':'no'}},{'input':{'path':'../escape','sha256':'a'*64}}):
             r=self.request();r.update(mut)
@@ -192,6 +207,40 @@ class MediaTests(unittest.TestCase):
             db.execute('INSERT INTO requests VALUES (?,?,?,?,1,?,?,NULL,NULL,?)',('one',fingerprint(r),'grant','DISPATCHING',10,0,json.dumps(r,sort_keys=True,separators=(',',':'))))
         result=self.service.reconcile('one','confirmed-failed',local_authorized=True)
         self.assertEqual(result['state'],'FAILED');self.assertFalse(self.fake.calls)
+        handoff = read_json(self.root / result['handoff_path'])
+        self.assertEqual(handoff['state'], result['state'])
+        self.assertEqual(handoff['media_result'], artifact(self.root, result['receipt_path']))
+
+    def test_retry_replays_after_inputs_are_removed(self):
+        request = self.request('local_import')
+        expected = self.service.execute(request, operation='import')
+        (self.root / 'input.wav').unlink()
+        (self.root / 'assets/asset-manifest.json').unlink()
+        self.assertEqual(self.service.execute(request, operation='import'), expected)
+        modified = {**request, 'job_id': 'different'}
+        with self.assertRaisesRegex(MediaError, 'REQUEST_ID_CONFLICT'):
+            self.service.execute(modified, operation='import')
+
+    def test_unsupported_request_still_requires_retry_lineage(self):
+        request = self.request('transcription')
+        with self.assertRaisesRegex(MediaError, 'INVALID_ATTEMPT_LINEAGE'):
+            self.service.execute({**request, 'attempt': 2, 'retry_of': 'missing'})
+        self.assertEqual(self.service.execute(request)['state'], 'UNSUPPORTED')
+        with self.assertRaisesRegex(MediaError, 'DUPLICATE_REQUEST_REQUIRES_DISPOSITION'):
+            self.service.execute({**request, 'request_id': 'duplicate'})
+        self.assertFalse(self.fake.calls)
+
+    def test_failed_requests_and_reconciliation_preserve_resolved_media(self):
+        unresolved = self.service.execute(self.request())
+        resolved = self.service.execute(self.request('local_import', 'local'), operation='import')
+        self.assertEqual(resolved['state'], 'SUCCESS')
+        self.assertEqual(self.service.execute(self.request('sound_effects', 'other'))['state'], 'BLOCKED')
+        self.service.reconcile(unresolved['request_id'], 'confirmed-failed', local_authorized=True)
+        entry = read_json(self.root / 'assets/asset-manifest.json')['assets'][0]
+        self.assertEqual(entry['acquisition_status'], 'resolved')
+        self.assertEqual(entry['media_result'], resolved['receipt_path'])
+        self.assertEqual(entry['path'], resolved['original']['path'])
+
     def test_input_mutation_does_not_change_authorized_body(self):
         self.grant()
         request = self.request()

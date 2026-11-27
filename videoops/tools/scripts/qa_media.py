@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from videoops.audio_qa import MEDIA_INPUT_OPTIONS, contained, inspect_audio
-from videoops.media_contracts import read_json, write_json
+from videoops.media_contracts import contained as output_path, read_json, write_json
 
 
 def main() -> int:
@@ -26,10 +26,17 @@ def main() -> int:
     output = args.output or workspace / "review" / "media-qa.json"
     if not output.is_absolute():
         output = workspace / output
-    if not output.resolve().is_relative_to(workspace):
-        parser.error("output must remain inside workspace")
-    if output.resolve() == (workspace / args.video).resolve():
-        parser.error("output must be distinct from the candidate")
+    try:
+        relative_output = output.relative_to(workspace).as_posix()
+        output = output_path(workspace, relative_output)
+        if output == (workspace / args.video).resolve():
+            raise ValueError()
+        if output.exists():
+            existing = read_json(output) if output.is_file() else None
+            if not isinstance(existing, dict) or existing.get("contract") != "kujo-videoops/media-qa/v1":
+                raise ValueError()
+    except (OSError, ValueError):
+        parser.error("output must be a workspace-relative report path or an existing media QA report")
     failures, checks = [], {}
     try:
         candidate = contained(workspace, args.video)
@@ -69,9 +76,13 @@ def main() -> int:
             duration = float(raw["format"].get("duration", 0))
             if not math.isfinite(duration) or duration <= 0:
                 raise ValueError("invalid render duration")
-            expected = next(platform[key] for key in ("render_duration_seconds", "fixture_duration_seconds", "target_duration_seconds") if key in platform)
+            expected = next(platform[key] for key in ("render_duration_seconds", "fixture_duration_seconds", "target_duration_seconds")
+                            if key in platform)
+            tolerance = platform.get("duration_tolerance_seconds", quality.get("duration_tolerance_seconds", .1))
+            if not math.isfinite(expected) or expected <= 0 or not math.isfinite(tolerance) or tolerance < 0:
+                raise ValueError("invalid platform duration")
             checks["duration_seconds"] = duration
-            if abs(duration - expected) > platform.get("duration_tolerance_seconds", quality.get("duration_tolerance_seconds", .1)):
+            if abs(duration - expected) > tolerance:
                 failures.append("render duration outside platform tolerance")
             audio = next((s for s in raw["streams"] if s.get("codec_type") == "audio"), None)
             checks["audio_present"] = bool(audio)
@@ -90,11 +101,14 @@ def main() -> int:
         if audio_report:
             checks["audio"] = audio_report
             failures.extend(audio_report["deterministic"]["failures"])
-    except (OSError, ValueError, KeyError, TypeError, StopIteration, subprocess.TimeoutExpired):
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, StopIteration, subprocess.TimeoutExpired):
         failures.append("invalid or unavailable media/configuration")
     report = {"contract": "kujo-videoops/media-qa/v1", "passed": not failures, "video": args.video, "checks": checks, "failures": failures,
               "perceptual_review": "REVIEW_INCOMPLETE", "listening_exercised": False}
-    write_json(workspace, str(output.relative_to(workspace)), report)
+    try:
+        write_json(workspace, relative_output, report)
+    except (OSError, ValueError):
+        parser.error("could not write media QA report")
     print(json.dumps(report, indent=2, allow_nan=False))
     return 0 if not failures else 1
 

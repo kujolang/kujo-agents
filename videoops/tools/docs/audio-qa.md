@@ -5,10 +5,10 @@ Run the relative commands below from `kujo-agents/videoops/tools`.
 `videoops.audio_qa.inspect_audio(workspace, relative_path, **declarations)` and
 `python3 scripts/qa_media.py WORKSPACE --video output/candidate.mp4 --audio-config review/audio-input.json`
 measure media without changing it. For standalone audio use `--audio-only`.
-`--output` must stay inside the workspace. All input file references are relative,
+`--output` accepts a new path inside the workspace or the path to a previous media QA report.
+The tool replaces reports atomically and rejects media, configuration, and other existing artifacts as output destinations. All input file references are relative,
 with traversal and symlink escapes rejected. FFmpeg/ffprobe must be installed;
-they use a file/pipe protocol allowlist (no remote URLs). Playlists are rejected
-before probing; supported binary container families are WAV, FLAC, Ogg, MP3/AAC,
+they allow only file and pipe protocols and the supported binary demuxers. Audio analysis additionally checks the container signature before probing; supported binary container families are WAV, FLAC, Ogg, MP3/AAC,
 MP4/MOV and WebM/Matroska. Unsupported formats fail explicitly. No provider calls occur. Decoding defaults to a 600-second duration ceiling and
 128 MiB of float64 PCM (whichever is smaller). Probe metadata is checked before
 decoding, and the decoder pipe is drained with a hard byte cap and 120-second

@@ -175,6 +175,34 @@ class ReviewTest(unittest.TestCase):
         self.service.submit_candidate('output/draft.mp4')
         self.assertEqual(self.service.status()['counters']['render_attempts'], 1)
 
+    def test_identical_candidate_at_new_path_keeps_existing_review(self):
+        self.record(self.decision(perceptual='PASS'))
+        before = self.service.status()
+        self.candidate.rename(self.root / 'output/renamed.mp4')
+        self.service.record_render_attempt('identical-render', 'succeeded')
+        after = self.service.submit_candidate('output/renamed.mp4', render_attempt_id='identical-render')
+        self.assertEqual(after['state'], 'APPROVED')
+        self.assertEqual(after['candidate']['path'], 'output/renamed.mp4')
+        self.assertEqual(after['counters']['render_attempts'], before['counters']['render_attempts'] + 1)
+        with self.assertRaises(PolicyError):
+            self.service.submit_candidate('output/renamed.mp4', render_attempt_id='missing')
+        (self.root / 'output/renamed.mp4').write_bytes(b'changed candidate')
+        with self.assertRaises(ConflictError):
+            self.service.submit_candidate('output/renamed.mp4', render_attempt_id='identical-render')
+
+    def test_status_and_resume_do_not_rewrite_ledger(self):
+        ledger = self.root / 'review/runtime/ledger.json'
+        inode = ledger.stat().st_ino
+        self.assertEqual(self.service.status(), self.service.resume())
+        self.assertEqual(ledger.stat().st_ino, inode)
+
+    def test_ledger_cannot_be_review_evidence(self):
+        decision = self.decision()
+        decision['evidence'] = ['review/runtime/ledger.json']
+        with self.assertRaises(PolicyError):
+            self.record(decision)
+        self.assertEqual(self.service.status()['counters']['review_attempts'], 0)
+
     def test_failed_render_attempts_recorded_once_and_success_bound(self):
         initial = self.service.status()['counters']['render_attempts']
         self.service.record_render_attempt('render-failed', 'failed', repair_kind='technical')

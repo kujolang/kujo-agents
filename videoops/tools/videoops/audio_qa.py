@@ -278,16 +278,17 @@ def compare_preservation(original, derived, rate: int, channels: int, edit_range
             raise ValueError("invalid declared edit range")
     if len(original) != len(derived):
         return {"passed": False, "reason": "sample counts differ; explicit time mapping is required", "compared_channel_samples": 0}
-    excluded = [(round(start*rate)*channels, round(end*rate)*channels) for start, end in edit_ranges]
-    count = changed = 0
+    excluded = sorted((round(start * rate) * channels, round(end * rate) * channels)
+                      for start, end in edit_ranges)
+    count = changed = cursor = 0
     max_error = 0.0
-    for i, (a, b) in enumerate(zip(original, derived)):
-        if any(start <= i < end for start, end in excluded):
-            continue
-        count += 1
-        error = abs(a * expected_gain - b)
-        max_error = max(max_error, error)
-        changed += error > tolerance
+    for start, end in [*excluded, (len(original), len(original))]:
+        for i in range(cursor, start):
+            error = abs(original[i] * expected_gain - derived[i])
+            max_error = max(max_error, error)
+            changed += error > tolerance
+        count += max(0, start - cursor)
+        cursor = max(cursor, end)
     return {"passed": count > 0 and changed == 0, "compared_channel_samples": count, "changed_channel_samples": changed, "max_absolute_error": max_error,
             "tolerance": tolerance, "expected_gain": expected_gain, "declared_edit_ranges_seconds": edit_ranges,
             "scope": "sample preservation only; not pronunciation or listening approval"}
@@ -447,8 +448,13 @@ def inspect_audio(workspace: Path | str, relative_path: str, *, requirements: di
         for cue in cues or []:
             before_path = contained(workspace, cue["reference"])
             after_path = contained(workspace, cue.get("candidate", relative_path))
-            before, before_meta, before_hash = decode_with_digest(before_path)
-            if after_path == path:
+            if before_path == path:
+                before, before_meta, before_hash = pcm, meta, report["sha256"]
+            else:
+                before, before_meta, before_hash = decode_with_digest(before_path)
+            if after_path == before_path:
+                after, after_meta, after_hash = before, before_meta, before_hash
+            elif after_path == path:
                 after, after_meta, after_hash = pcm, meta, report["sha256"]
             else:
                 after, after_meta, after_hash = decode_with_digest(after_path)

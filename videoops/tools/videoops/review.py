@@ -150,12 +150,20 @@ class ReviewService:
         if repair_kind not in (None, 'technical', 'perceptual'):
             raise PolicyError('invalid repair kind')
         candidate = self._path(relative_path)
-        sha = digest(candidate)
         with self._ledger() as data:
+            sha = digest(candidate)
             active = data['active']
+            if render_attempt_id is not None:
+                attempt = next((a for a in data.get('render_attempts', []) if a['id'] == render_attempt_id), None)
+                if not attempt or attempt['outcome'] != 'succeeded':
+                    raise PolicyError('candidate requires a recorded successful render attempt')
+                if attempt.get('candidate_sha256') not in (None, sha):
+                    raise ConflictError('render attempt already binds another candidate')
+                attempt['candidate_sha256'] = sha
             if active and active['sha256'] == sha:
                 if active['mandatory_capabilities'] != caps or data['max_defect_cycles'] != max_defect_cycles:
                     raise ConflictError('cannot change configured gates on an active candidate')
+                active['path'] = candidate.relative_to(self.workspace).as_posix()
                 return self._status(data)
             if active:
                 data['history'].append(active)
@@ -165,14 +173,7 @@ class ReviewService:
                 data['max_defect_cycles'] = max_defect_cycles
             elif data['max_defect_cycles'] != max_defect_cycles:
                 raise ConflictError('cannot change defect cycle limits during review')
-            if render_attempt_id is not None:
-                attempt = next((a for a in data.get('render_attempts', []) if a['id'] == render_attempt_id), None)
-                if not attempt or attempt['outcome'] != 'succeeded':
-                    raise PolicyError('candidate requires a recorded successful render attempt')
-                if attempt.get('candidate_sha256') not in (None, sha):
-                    raise ConflictError('render attempt already binds another candidate')
-                attempt['candidate_sha256'] = sha
-            else:
+            if render_attempt_id is None:
                 data['counters']['render_attempts'] += 1
                 data['counters']['user_revisions'] += int(bool(user_revision))
                 data['counters']['technical_repairs'] += int(repair_kind == 'technical')
@@ -213,7 +214,12 @@ class ReviewService:
                     return self._status(data)
             if decision['perceptual'] == 'PASS' and not set(data['active']['mandatory_capabilities']).issubset(decision['reviewer']['capabilities_exercised']):
                 raise PolicyError('perceptual PASS requires all configured capabilities exercised')
-            evidence = [{'path': relative, 'sha256': digest(self._path(relative))} for relative in decision['evidence']]
+            evidence = []
+            for relative in decision['evidence']:
+                path = self._path(relative)
+                if path.is_relative_to(self.directory):
+                    raise PolicyError('review runtime files cannot serve as evidence')
+                evidence.append({'path': relative, 'sha256': digest(path)})
             data['decisions'].append({'decision': decision, 'evidence': evidence,
                                       'authority': 'explicit-local-operator', 'recorded_at': datetime.now(timezone.utc).isoformat()})
             data['counters']['review_attempts'] += 1
@@ -246,10 +252,14 @@ class ReviewService:
             perceptual = selected['perceptual']['decision']['perceptual']
             if perceptual == 'PASS' and not set(data['active']['mandatory_capabilities']).issubset(selected['perceptual']['decision']['reviewer']['capabilities_exercised']):
                 perceptual = 'REVIEW_INCOMPLETE'
-        evidence_digests = {(item['path'], item['sha256']) for record in selected.values() for item in record['evidence']}
-        for path, sha in evidence_digests:
-            if digest(self._path(path)) != sha:
-                raise ConflictError('review evidence changed; record a new review with preserved evidence')
+        evidence_hashes = {}
+        for record in selected.values():
+            for evidence in record['evidence']:
+                path = self._path(evidence['path'])
+                if path not in evidence_hashes:
+                    evidence_hashes[path] = digest(path)
+                if evidence_hashes[path] != evidence['sha256']:
+                    raise ConflictError('review evidence changed; record a new review with preserved evidence')
         # Technical defects take priority over an unavailable listening review.
         if 'FAIL' in (technical, perceptual):
             failed_candidates = {r['decision']['candidate_sha256'] for r in data['decisions'] if 'FAIL' in (r['decision']['technical'], r['decision']['perceptual'])}
