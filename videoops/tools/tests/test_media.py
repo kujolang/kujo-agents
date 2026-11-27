@@ -252,10 +252,12 @@ class MediaTests(unittest.TestCase):
                 path.write_text('Different text after admission')
             return data
         with patch('videoops.media_contracts.read_bounded', mutate):
-            self.assertEqual(self.service.execute(request)['state'], 'SUCCESS')
+            settled = self.service.execute(request)
+        self.assertEqual(settled['state'], 'SUCCESS')
         self.assertEqual(self.fake.calls[0][2]['text'], original)
+        self.assertEqual(self.service.execute(request), settled)
         with self.assertRaisesRegex(MediaError, 'HASH_MISMATCH'):
-            self.service.execute(request)
+            self.service.execute({**request, 'request_id': 'new-dispatch'})
         self.assertEqual(len(self.fake.calls), 1)
 
     def test_json_writes_preserve_existing_temporary_sibling(self):
