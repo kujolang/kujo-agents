@@ -211,6 +211,87 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(handoff['state'], result['state'])
         self.assertEqual(handoff['media_result'], artifact(self.root, result['receipt_path']))
 
+    def interrupt_publication(self, target):
+        def fail(workspace, relative, value):
+            if relative == target:
+                raise OSError('injected publication interruption')
+            write_json(workspace, relative, value)
+        return patch('videoops.media.write_json', side_effect=fail)
+
+    def test_publication_replays_after_writes_fail_without_redispatch(self):
+        self.grant()
+        for index, target in enumerate(('result.json', 'handoff.json', 'assets/asset-manifest.json')):
+            with self.subTest(target=target):
+                # Use distinct fingerprints while retaining the same grant.
+                cap = ('speech', 'music', 'sound_effects')[index]
+                request = self.request(cap, f'publication-{index}')
+                base = f'media/{request["request_id"]}'
+                interrupted = target if target.startswith('assets/') else f'{base}/{target}'
+                with self.interrupt_publication(interrupted):
+                    with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+                        self.service.execute(request)
+                restarted = MediaService(self.root, transport=self.fake)
+                with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+                    restarted.status(request['request_id'])
+                self.assertEqual(len(restarted.doctor()['test_evidence']), index)
+                result = restarted.execute(request)
+                self.assertEqual(result['state'], 'SUCCESS')
+                self.assertEqual(result['usage']['credits'], 2)
+                self.assertEqual(restarted.status(request['request_id']), result)
+                self.assertEqual(read_json(self.root / result['receipt_path']), result)
+                handoff = read_json(self.root / result['handoff_path'])
+                self.assertEqual(handoff['media_result'], artifact(self.root, result['receipt_path']))
+                self.assertEqual(handoff['state'], 'SUCCESS')
+                entry = read_json(self.root / 'assets/asset-manifest.json')['assets'][0]
+                self.assertEqual(entry['media_result'], result['receipt_path'])
+                self.assertEqual(len(self.fake.calls), index + 1)
+
+    def test_recovered_older_success_preserves_newer_manifest_selection(self):
+        self.grant()
+        older = self.request()
+        with self.interrupt_publication('media/one/handoff.json'):
+            with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+                self.service.execute(older)
+        newer = self.service.execute(self.request('music', 'newer'))
+        recovered = self.service.execute(older)
+        self.assertEqual(recovered['state'], 'SUCCESS')
+        self.assertEqual(self.service.status(older['request_id']), recovered)
+        self.assertEqual(read_json(self.root / 'assets/asset-manifest.json')['assets'][0]['media_result'],
+                         newer['receipt_path'])
+        self.assertEqual(len(self.fake.calls), 2)
+
+    def test_reconcile_replays_publication_and_keeps_one_audit_entry(self):
+        request = self.request()
+        self.assertEqual(self.service.execute(request)['state'], 'BLOCKED')
+        with self.interrupt_publication('media/one/handoff.json'):
+            with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+                self.service.reconcile('one', 'confirmed-cancelled', local_authorized=True)
+        retry = {**request, 'request_id': 'retry', 'attempt': 2, 'retry_of': 'one'}
+        with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+            self.service.execute(retry)
+        result = self.service.reconcile('one', 'confirmed-cancelled', local_authorized=True)
+        self.assertEqual(result['state'], 'CANCELLED')
+        self.assertEqual(self.service.status('one'), result)
+        self.assertEqual(self.service.reconcile('one', 'confirmed-cancelled', local_authorized=True), result)
+        with self.service.transaction(write=False) as db:
+            count = db.execute("SELECT count(*) FROM audit WHERE action = 'confirmed-cancelled'").fetchone()[0]
+        self.assertEqual(count, 1)
+        handoff = read_json(self.root / result['handoff_path'])
+        self.assertEqual(handoff['state'], 'CANCELLED')
+        self.assertEqual(handoff['media_result'], artifact(self.root, result['receipt_path']))
+        self.assertFalse(self.fake.calls)
+
+    def test_preflight_settlement_is_recoverable(self):
+        request = self.request()
+        with self.interrupt_publication('media/one/result.json'):
+            with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+                self.service.execute(request)
+        self.grant()
+        result = self.service.execute(request)
+        self.assertEqual(result['state'], 'BLOCKED')
+        self.assertEqual(result['error'], 'AUTHORIZATION_REQUIRED')
+        self.assertFalse(self.fake.calls)
+
     def test_retry_replays_after_inputs_are_removed(self):
         request = self.request('local_import')
         expected = self.service.execute(request, operation='import')
@@ -292,7 +373,13 @@ class MediaTests(unittest.TestCase):
         entry = read_json(self.root / 'assets/asset-manifest.json')['assets'][0]
         self.assertEqual(entry['requirement_id'], 'new-requirement')
         self.assertNotIn('acquisition_status', entry)
-        self.assertEqual(self.service.status(request['request_id'])['state'], 'UNKNOWN_OUTCOME')
+        with self.assertRaisesRegex(MediaError, 'ARTIFACT_PUBLICATION_PENDING'):
+            self.service.status(request['request_id'])
+        with self.assertRaisesRegex(MediaError, 'INVALID_DISPOSITION'):
+            self.service.reconcile(request['request_id'], 'confirmed-failed', local_authorized=True)
+        entry['requirement_id'] = request['requirement_id']
+        write_json(self.root, 'assets/asset-manifest.json', {'assets': [entry]})
+        self.assertEqual(self.service.execute(request)['state'], 'SUCCESS')
         self.assertEqual(len(self.fake.calls), 1)
     def test_offline_doctor_evaluates_scope_and_reports_evidence(self):
         self.grant();r=self.request();d=self.service.doctor(r)

@@ -59,6 +59,10 @@ class MediaService:
             db.executescript('''CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY, body TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0);
                 CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, authorization_id TEXT,
                  state TEXT NOT NULL, dispatched INTEGER NOT NULL DEFAULT 0, credits REAL NOT NULL, cost REAL NOT NULL, result TEXT, disposition TEXT, request TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS media_publications (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
+                    receipt_path TEXT NOT NULL UNIQUE, reconciliation INTEGER NOT NULL, pending INTEGER NOT NULL DEFAULT 1
+                );
                 CREATE TABLE IF NOT EXISTS audit (at TEXT NOT NULL, action TEXT NOT NULL, resource TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS inspections (id INTEGER PRIMARY KEY, authorization_id TEXT, at TEXT, result TEXT);
                 CREATE INDEX IF NOT EXISTS requests_fingerprint ON requests(fingerprint);
@@ -153,7 +157,9 @@ class MediaService:
             'authorization':'not_checked','executable':False,'tested':'not_checked',
             'providers':self.providers()['providers']}
         with self.transaction(write=False) as db:
-            rows=db.execute('SELECT result FROM requests WHERE result IS NOT NULL').fetchall()
+            rows = db.execute('''SELECT r.result FROM requests r
+                LEFT JOIN media_publications p ON p.request_id = r.id
+                WHERE r.result IS NOT NULL AND coalesce(p.pending, 0) = 0''').fetchall()
             results=[json.loads(row[0]) for row in rows]
             result['test_evidence']=[{'provider':v['provider'],'capability':v['capability'],
                 'verification':v['verification'],'state':v['state'],'at':v['created_at'],'receipt':v['receipt_path']}
@@ -200,8 +206,10 @@ class MediaService:
 
     def status(self, request_id):
         with self.transaction(write=False) as db:
-            row=db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
+            row = db.execute('''SELECT r.result, r.state, p.pending FROM requests r
+                LEFT JOIN media_publications p ON p.request_id = r.id WHERE r.id = ?''', (request_id,)).fetchone()
         if not row: raise MediaError('REQUEST_NOT_FOUND')
+        if row['pending']: raise MediaError('ARTIFACT_PUBLICATION_PENDING')
         if row['result']: return self._cached(row)
         return {'request_id':request_id,'state':'UNKNOWN_OUTCOME',
                 'dispatch_state':row['state'],'retry_allowed':False}
@@ -215,16 +223,22 @@ class MediaService:
         if disposition not in ('confirmed-failed','confirmed-cancelled'): raise MediaError('INVALID_DISPOSITION')
         with self.transaction() as db:
             row=db.execute('SELECT * FROM requests WHERE id=?',(request_id,)).fetchone()
-            if not row or row['state'] not in ('UNKNOWN_OUTCOME','DISPATCHING','FAILED','BLOCKED'):
+            if not row:
                 raise MediaError('INVALID_DISPOSITION')
-            # This records operator disposition, never claims remote cancellation or refunds.
-            state='CANCELLED' if disposition=='confirmed-cancelled' else 'FAILED'
-            result=json.loads(row['result']) if row['result'] else self._result(json.loads(row['request']),row['fingerprint'])
-            result.update(state=state,error='CANCELLED_BY_OPERATOR' if state=='CANCELLED' else 'UNKNOWN_DISPATCH_OUTCOME')
-            db.execute('UPDATE requests SET state=?,disposition=?,result=? WHERE id=?',(state,disposition,canonical(result),request_id))
-            db.execute('INSERT INTO audit VALUES (?,?,?)',(now(),disposition,request_id))
-            self._artifacts(result, reconciliation=True)
-        return result
+            if row['disposition'] != disposition:
+                if row['state'] not in ('UNKNOWN_OUTCOME', 'DISPATCHING', 'FAILED', 'BLOCKED'):
+                    raise MediaError('INVALID_DISPOSITION')
+                # Operator disposition never claims remote cancellation or refunds.
+                state = 'CANCELLED' if disposition == 'confirmed-cancelled' else 'FAILED'
+                result = json.loads(row['result']) if row['result'] else self._result(json.loads(row['request']), row['fingerprint'])
+                result.update(state=state, error='CANCELLED_BY_OPERATOR' if state == 'CANCELLED' else 'UNKNOWN_DISPATCH_OUTCOME')
+                db.execute('UPDATE requests SET state=?,disposition=?,result=? WHERE id=?',
+                           (state, disposition, canonical(result), request_id))
+                db.execute('INSERT INTO audit VALUES (?,?,?)', (now(), disposition, request_id))
+                self._queue_publication(db, result, reconciliation=True)
+            else:
+                result = self._cached(row)
+        return self._publish(result)
 
     def _result(self, r, fp):
         base=f"media/{r['request_id']}"
@@ -268,8 +282,9 @@ class MediaService:
         if prior:
             if prior['request'] != request_json:
                 raise MediaError('REQUEST_ID_CONFLICT')
-            return self._cached(prior) if prior['result'] else {
-                'request_id': r['request_id'], 'state': 'UNKNOWN_OUTCOME', 'retry_allowed': False}
+            if prior['result']:
+                return self._publish(self._cached(prior))
+            return {'request_id': r['request_id'], 'state': 'UNKNOWN_OUTCOME', 'retry_allowed': False}
         # Explicit entry and lineage must precede generation. Usage approval is independent.
         manifest=read_json(contained(self.root,MANIFEST,must_exist=True))
         matches=[a for a in manifest['assets'] if a['id']==r['asset_id']]
@@ -284,8 +299,12 @@ class MediaService:
         path = body = key = None
         started = time.monotonic()
         with self.transaction() as db:
-            prior = db.execute('SELECT id, disposition, request FROM requests WHERE fingerprint=? ORDER BY rowid DESC LIMIT 1', (fp,)).fetchone()
+            prior = db.execute('''SELECT r.id, r.disposition, r.request, p.pending FROM requests r
+                LEFT JOIN media_publications p ON p.request_id = r.id
+                WHERE r.fingerprint = ? ORDER BY r.rowid DESC LIMIT 1''', (fp,)).fetchone()
             if prior:
+                if prior['pending']:
+                    raise MediaError('ARTIFACT_PUBLICATION_PENDING')
                 if not prior['disposition'] or r['retry_of'] != prior['id'] or r['attempt'] != json.loads(prior['request'])['attempt'] + 1:
                     raise MediaError('DUPLICATE_REQUEST_REQUIRES_DISPOSITION')
             elif r['attempt'] != 1 or r['retry_of'] is not None:
@@ -293,21 +312,30 @@ class MediaService:
             if not local:
                 try:
                     path, body = prepare(r, input_bytes.decode('utf-8'))
-                except UnicodeError:
-                    raise MediaError('INVALID_TEXT_ARTIFACT') from None
+                except UnicodeError: raise MediaError('INVALID_TEXT_ARTIFACT') from None
                 except MediaError as exc:
                     result.update(state='UNSUPPORTED', error=exc.code)
-                    return self._persist(db, r, fp, result, credits=0, cost=0)
-                try:
-                    grant=self._scope(db,r); key=credential(grant['credential_ref'])
-                except MediaError as exc:
-                    result.update(state='BLOCKED',error=exc.code if exc.code in ('AUTHORIZATION_REQUIRED','AUTHORIZATION_INVALID','BUDGET_EXHAUSTED','ENTITLEMENT_UNKNOWN','ENTITLEMENT_DENIED','CREDENTIAL_UNAVAILABLE') else 'AUTHORIZATION_INVALID')
-                    # No dispatch/reservation; retry needs a new request after fixing scope.
-                    return self._persist(db,r,fp,result,credits=0,cost=0)
-                if key in request_json or key.encode() in input_bytes:
-                    raise MediaError('CREDENTIAL_UNAVAILABLE')
-            db.execute('INSERT INTO requests VALUES (?,?,?,?,1,?,?,NULL,NULL,?)',
-                (r['request_id'],fp,r['authorization_id'],'DISPATCHING',r['budget']['max_credits'],r['budget']['max_cost'],request_json))
+                else:
+                    try:
+                        grant = self._scope(db, r)
+                        key = credential(grant['credential_ref'])
+                    except MediaError as exc:
+                        reason = exc.code if exc.code in ('AUTHORIZATION_REQUIRED', 'AUTHORIZATION_INVALID', 'BUDGET_EXHAUSTED',
+                                                          'ENTITLEMENT_UNKNOWN', 'ENTITLEMENT_DENIED', 'CREDENTIAL_UNAVAILABLE') else 'AUTHORIZATION_INVALID'
+                        result.update(error=reason)
+                    else:
+                        if key in request_json or key.encode() in input_bytes:
+                            raise MediaError('CREDENTIAL_UNAVAILABLE')
+            dispatched = result['error'] is None
+            db.execute('''INSERT INTO requests (id,fingerprint,authorization_id,state,dispatched,credits,cost,result,request)
+                VALUES (?,?,?,?,?,?,?,?,?)''',
+                (r['request_id'], fp, r['authorization_id'], 'DISPATCHING' if dispatched else result['state'],
+                 dispatched, r['budget']['max_credits'] if dispatched else 0, r['budget']['max_cost'] if dispatched else 0,
+                 None if dispatched else canonical(result), request_json))
+            if not dispatched:
+                self._queue_publication(db, result)
+        if not dispatched:
+            return self._publish(result)
         try:
             if local:
                 payload=input_bytes; alignment=rid=credits=None
@@ -357,8 +385,8 @@ class MediaService:
             amount=result['usage']['credits']
             db.execute('UPDATE requests SET state=?,result=?,credits=? WHERE id=?',
                 (result['state'],canonical(result),amount if amount is not None else r['budget']['max_credits'],r['request_id']))
-            self._artifacts(result)
-        return result
+            self._queue_publication(db, result)
+        return self._publish(result)
 
     def _alignment(self, a, duration):
         if not isinstance(a,dict) or set(a)!={'characters','character_start_times_seconds','character_end_times_seconds'}:
@@ -371,14 +399,31 @@ class MediaService:
                 raise MediaError('ALIGNMENT_INVALID')
             previous=s; previous_end=e
 
-    def _persist(self,db,r,fp,result,*,credits,cost):
-        db.execute('INSERT INTO requests VALUES (?,?,?,?,0,?,?,?,NULL,?)',
-            (r['request_id'],fp,r['authorization_id'],result['state'],credits,cost,canonical(result),canonical(r)))
-        self._artifacts(result)
+    def _queue_publication(self, db, result, *, reconciliation=False):
+        validate('media-result', result)
+        # A reconciliation replaces any earlier publication for this request.
+        db.execute('''INSERT OR REPLACE INTO media_publications (request_id, receipt_path, reconciliation)
+            VALUES (?, ?, ?)''', (result['request_id'], result['receipt_path'], reconciliation))
+
+    def _publish(self, result):
+        # The request lock is held by the caller. A separate SQLite transaction
+        # serializes manifest writes and leaves the pending marker on failure.
+        request_id = result['request_id']
+        with self.transaction(write=False) as db:
+            pending = db.execute('SELECT pending FROM media_publications WHERE request_id = ?', (request_id,)).fetchone()
+        if not pending or not pending['pending']:
+            return result
+        try:
+            with self.transaction() as db:
+                publication = db.execute('SELECT * FROM media_publications WHERE request_id = ?', (request_id,)).fetchone()
+                self._artifacts(db, result, publication)
+                db.execute('UPDATE media_publications SET pending = 0 WHERE request_id = ?', (request_id,))
+        except OSError:
+            raise MediaError('ARTIFACT_PUBLICATION_PENDING') from None
         return result
 
-    def _artifacts(self, result, *, reconciliation=False):
-        validate('media-result', result)
+    def _artifacts(self, db, result, publication):
+        reconciliation = publication['reconciliation']
         manifest_path = contained(self.root, MANIFEST, must_exist=not reconciliation)
         manifest = read_json(manifest_path) if manifest_path.exists() else None
         entry = None
@@ -398,6 +443,10 @@ class MediaService:
         if entry is None or (reconciliation and entry.get('media_result') not in (None, result['receipt_path'])):
             return
         if result['state'] != 'SUCCESS' and entry.get('acquisition_status') == 'resolved':
+            return
+        current = db.execute('SELECT sequence FROM media_publications WHERE receipt_path = ?',
+                             (entry.get('media_result'),)).fetchone()
+        if current and current['sequence'] > publication['sequence']:
             return
         entry['media_result'] = result['receipt_path']
         entry['acquisition_status'] = ('blocked' if result['state'] in ('BLOCKED', 'UNSUPPORTED', 'UNKNOWN_OUTCOME')

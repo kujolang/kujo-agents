@@ -65,12 +65,26 @@ Concurrent dispatch reserves calls/credits/cost atomically. Failed preflight doe
 
 ## Retry and cancellation
 
-Reusing a request ID checks the original request content and returns the recorded outcome even if the input or manifest has been archived. Successful outcomes still require the exact output artifacts. Changing request content raises a conflict. A new ID with the same fingerprint is blocked unless it names the immediately previous explicitly reconciled attempt and increments its attempt number. A per-request process lock prevents disposition while a dispatch is still active. A crashed process releases that lock, allowing the operator to reconcile the persisted uncertain dispatch after checking its external outcome. Reconciliation updates the receipt and handoff together during normal operation. A failed or reconciled request keeps its own records and leaves an already resolved manifest entry intact.
+Reusing a request ID checks the original request content and returns the published outcome even if the input or manifest has been archived. Successful outcomes still require the exact output artifacts. Changing request content raises a conflict. A new ID with the same fingerprint is blocked unless it names the immediately previous explicitly reconciled attempt and increments its attempt number. A per-request process lock prevents disposition while a dispatch is still active. A crashed process releases that lock, allowing the operator to reconcile the persisted uncertain dispatch after checking its external outcome. A failed or reconciled request keeps its own records and leaves an already resolved manifest entry intact.
 
 ```sh
 python3 -m videoops.cli media reconcile --workspace /absolute/production --request-id narration-001 --disposition confirmed-failed --authorize-local
 python3 -m videoops.cli media revoke --workspace /absolute/production --authorization-id bounded-session --authorize-local
 ```
+
+The ledger commits the outcome and records that publication is pending before it
+writes the result receipt, handoff, and asset manifest. After a local write
+failure, status reports `ARTIFACT_PUBLICATION_PENDING`. Fix the workspace write
+problem, then repeat the same generate or import request, or repeat the same
+reconciliation command. The tool verifies successful output hashes and completes
+the local writes without contacting the provider or consuming another call. A
+delayed publication preserves any newer selection for the same manifest entry.
+Doctor excludes pending receipts from its verification evidence.
+
+If a process stops before the outcome is committed, the ledger still reports
+`UNKNOWN_OUTCOME`. The operator must check the external outcome before
+reconciling. The recovery path does not adopt existing receipt files as proof of
+an outcome, including files left by earlier versions.
 
 `confirmed-cancelled` records a local operator disposition; it does not claim remote cancellation or a refund. Reconciliation does not itself generate a retry. Timeouts, uncertain transport failures and server errors retain an unknown outcome, reservation and original lineage. Do not use local fingerprints as a claim of provider idempotency.
 

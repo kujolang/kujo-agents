@@ -18,6 +18,9 @@ GENERATE. Media Generator resolves those items through the shared runtime, retai
 scoped authorization across resume. Requests reference secrets out of band; no
 credential values belong in CLI arguments, prompts, artifacts or handoffs. Unknown
 outcome requires reconciliation before retry, not another blind billable call.
+`ARTIFACT_PUBLICATION_PENDING` means the ledger has the outcome and local
+publication needs recovery. Once the workspace is writable, repeat the same
+request or disposition to publish its artifacts without a provider call.
 
 A successful acquisition is not usage approval. Asset records retain requirement
 status, acquisition status, usage_status, and media_result receipt separately. The

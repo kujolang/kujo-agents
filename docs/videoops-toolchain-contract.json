@@ -63,7 +63,7 @@
       ],
       "implementation_status": "implemented",
       "capability": "media.generate",
-      "output_notes": "Persisted result or unversioned in-progress/unknown-outcome status; null denotes an unversioned response."
+      "output_notes": "Published result or unversioned in-progress/unknown-outcome status. Repeating an exact request can recover pending local publication without provider dispatch."
     },
     {
       "command": "videoops/tools/bin/videoops media import --workspace <absolute-workspace> --request <workspace-request.json>",
@@ -81,7 +81,7 @@
       ],
       "implementation_status": "implemented",
       "capability": "media.import",
-      "output_notes": "Persisted result or unversioned in-progress/unknown-outcome status; null denotes an unversioned response."
+      "output_notes": "Published result or unversioned in-progress/unknown-outcome status. Repeating an exact request can recover pending local publication."
     },
     {
       "command": "videoops/tools/bin/videoops media authorize --workspace <absolute-workspace> --authorization <workspace-authorization.json> --authorize-local",
@@ -138,7 +138,7 @@
       ],
       "implementation_status": "implemented",
       "capability": "media.status",
-      "output_notes": "Persisted result or unversioned in-progress/unknown-outcome status; null denotes an unversioned response."
+      "output_notes": "Published result or unversioned in-progress/unknown-outcome status. ARTIFACT_PUBLICATION_PENDING indicates a settled outcome with unpublished local artifacts."
     },
     {
       "command": "videoops/tools/bin/videoops media reconcile --workspace <absolute-workspace> --request-id <id> --disposition <confirmed-failed|confirmed-cancelled> --authorize-local",
