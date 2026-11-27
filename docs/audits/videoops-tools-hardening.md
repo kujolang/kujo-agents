@@ -15,7 +15,7 @@ The audit covered the canonical Python media, audio QA, and exact-candidate revi
 | VO-03 | P0 | Review evidence | A mutable ledger could serve as its own evidence. Submitting the same bytes at a new path returned status for the old path and skipped validation of a supplied render-attempt ID. | Exclude mutable review runtime files from evidence, update the active path, and bind any supplied successful render attempt. Tests cover both receipt rejection and same-byte relocation with counters and approval intact. | Fixed |
 | VO-04 | P0 | QA integrity | A report path could replace existing workspace inputs. Non-finite tolerances could make the frame-rate or duration comparison silently pass. | Accept fresh report paths and existing QA reports only. Check tolerances and expected measurements before scoring. CLI tests use a real one-second render and check that inputs survive. | Fixed |
 | VO-05 | P1 | Audio QA runtime | Preservation checked every declared edit range against every channel sample. Cue comparisons could decode the same input twice. | Sort rounded boundaries and compare only the complement. Reuse decoded audio and its verified hash for identical cue paths. Tests include overlapping, disordered, and zero-frame edits. | Fixed |
-| VO-06 | P1 | Interrupted publication | An injected handoff write error left a `SUCCESS` receipt on disk, an `UNKNOWN_OUTCOME` SQLite row, and no handoff. One mocked provider call occurred even after replay. | Recovering publication without redispatch needs a durable result and a replayable workspace write path. | Open |
+| VO-06 | P1 | Interrupted publication | An injected handoff write error left a `SUCCESS` receipt on disk, an `UNKNOWN_OUTCOME` SQLite row, and no handoff. One mocked provider call occurred even after replay. | Commit the result with a publication record and replay local writes for the same request or disposition. | Fixed in follow-up |
 
 ## Performance
 
@@ -27,7 +27,7 @@ Review polling reads the same ledger with a shared lock and avoids duplicate has
 
 Reviewed local consent, budgets, lock boundaries, exact-hash checks, process arguments, artifact paths, provider output normalization, and the boundary between deterministic evidence and human review. The inputs and outputs use the existing schema versions, commands, flags, environment variables, and package version. Existing valid ledgers remain readable. A supplied same-byte candidate path can now replace an obsolete path, while newly recorded evidence must be separate from the review runtime. QA outputs must be new paths or existing reports. Invalid inputs now fail before reporting a passing profile.
 
-Provider calls used the offline fake transport. No paid or authenticated execution was exercised. No sibling repository change is required. Before wider changes to workspace publication, address VO-06 against failed writes between each publication step. The current no-redispatch guarantee held in the injected failure. The open issue is tracked in SignalBox under `sig_4ac13d39-e330-4473-84fb-d0033c547f27`.
+Provider calls used the offline fake transport. No paid or authenticated execution was exercised. No sibling repository change is required. The original no-redispatch guarantee held in the injected failure. The follow-up below closes VO-06 in the repository. Its original SignalBox evidence is indexed under `sig_4ac13d39-e330-4473-84fb-d0033c547f27`.
 
 ## Checklist coverage
 
@@ -46,3 +46,19 @@ Provider calls used the offline fake transport. No paid or authenticated executi
 - `bash .github/scripts/check-kujo-tool-artifacts.sh`, `python3 scripts/validate_webops.py`, `python3 scripts/validate_publishing_house.py`, `python3 scripts/validate_agent_packages.py`, `kujo run scripts/validate_videoops.kujo`, and `kujo run scripts/sync_videoops_media_contracts.kujo -- --check` passed.
 - `python3 -m pip wheel --no-cache-dir --no-deps --wheel-dir <scratch> <archived-tools>` and `python3 -m pip install --no-cache-dir --no-deps --target <scratch>/site-packages <wheel>` passed. An isolated Python interpreter verified package version 0.3.0, all four bundled contracts and CLI help outside the repository.
 - `test "$(cat VERSION)" = 1.5.0` and `git diff --check` passed.
+
+## VO-06 follow-up
+
+Implementation commit `31ff816c1a4b5118fb3c5d9d634a21f37cfec82b` records the settled outcome and its pending
+publication in the same SQLite transaction. Repeating the same request or
+disposition verifies successful artifacts and completes local publication
+without a provider call. Status reports `ARTIFACT_PUBLICATION_PENDING` while
+publication is incomplete. A delayed recovery preserves newer manifest
+selections. An interruption before SQLite settles the outcome still requires
+operator reconciliation.
+
+`bash videoops/tools/tests/run.sh` passed 95 tests. The new regressions inject
+write failures at the receipt, handoff, and manifest boundaries. They verify
+recovery through a new service instance, exact receipt hashes, provider call
+counts, and replay of cancelled dispositions without duplicate audit entries.
+The repository validators and runtime-contract parity check also passed.
