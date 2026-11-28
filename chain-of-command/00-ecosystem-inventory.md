@@ -200,6 +200,14 @@ The 2026-11-21 audit window added or refreshed these agent-facing relationships:
 - `agent-collaboration`: the deterministic collaboration host has a scoped Slack pilot and local Matrix/fixture paths, with explicit human admission, deployment identity, and operator-owned credentials. It remains a task-specific integration surface; no broad transport authority or new agent is warranted.
 - `ai-sdk`, `rag`, `kujo`, `lens`, `digidex`, `docs.kujolang.ai`, `kennel`, `kennel-registry`, `kujolang-mcp`, and `agents.kujolang.ai`: recent changes refresh provider setup, evidence recovery, release/discovery, and Slack/documentation surfaces without changing chain ownership. Preserve independent review and current-runtime verification boundaries.
 
+The 2026-11-28 audit window added or refreshed these evidence-backed observations:
+
+- `ability`: receipt identity is preserved through audit and persistence, fixture idempotency keys are reserved before handler invocation, and retry outcomes are recorded. Existing Integration Engineer, Systems Architect, Backend Developer, Security Reviewer, QA Lead, and Release Verifier ownership remains current; these changes strengthen contract and recovery evidence rather than granting handler, credential, or approval authority.
+- `mcp`: the packaged Ability connector now has verified host compatibility, bounded gateway replies, bounded recent audit-log reads, and size/time-bounded native search caching. Keep MCP and Ability Gateway relationships contract-verified and deployment-scoped; do not infer public gateway readiness or remote execution authority.
+- `workcell`, `scout`, `eval`, `ssg`, and `tribunal`: recent performance and hardening work reuses validation/redaction evidence, trims report and traversal cost, preserves incomplete Eval outcomes and handwritten DocGen pages, and strengthens evidence/bundle verification. These changes improve existing QA, release, security, documentation, and bounded-execution workflows without changing role ownership.
+- `agent-collaboration`, `slack-agent-templates-release`, and `agents.kujolang.ai`: customer-owned Slack setup, active-installation/Worker-origin binding, event-admission hardening, and per-role model receipts are now documented and verified for the scoped pilot. Keep Slack/Matrix credentials, human admission, deployment, external writes, and public bot operation operator-owned; no new agent or broad transport capability is warranted.
+- `digidex`, `intake`, `kujo`, `paperclip`, `site-kit`, and `videoops-factory`: recent audits and performance/security fixes are repository-local evidence refreshes. Existing agents may inspect or improve them when explicitly assigned, but no new stable chain skill/workflow contract or ownership gap was verified.
+
 ## Repeated Operational Patterns
 
 - Read README and AGENTS files first.

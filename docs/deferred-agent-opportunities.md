@@ -2,6 +2,18 @@
 
 This record captures credible new-agent candidates discovered during periodic audits. It is intentionally conservative: do not scaffold or register these agents without separate human approval and repository-backed contracts.
 
+## 2026-11-28 Audit Disposition
+
+No new agent opportunity was admitted. Recent Ability, MCP, Workcell, Scout,
+Eval, SSG, Tribunal, Intake, Digidex, SiteKit, Paperclip, Kujo, VideoOps
+Factory, and Agent Collaboration changes improve existing contracts,
+performance, evidence, or security boundaries. Customer-owned Slack setup and
+Worker-origin checks remain a scoped integration surface; existing Integration,
+Security, QA, Triage, Documentation, and Release roles are sufficient. Keep
+credentials, human admission, deployment, external writes, and public bot
+operation operator-owned until a dedicated chain skill/workflow contract and
+repeated workload justify reconsideration.
+
 ## 2026-11-21 Audit
 
 No new agent opportunity was admitted. Software Factory composes existing
