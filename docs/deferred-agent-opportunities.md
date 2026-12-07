@@ -2,6 +2,32 @@
 
 This record captures credible new-agent candidates discovered during periodic audits. It is intentionally conservative: do not scaffold or register these agents without separate human approval and repository-backed contracts.
 
+## 2026-12-07 Audit
+
+No new agent was created. Existing implementation, integration, security, QA,
+documentation, receipt, and release roles cover the new host adapters and
+workstation product surfaces without expanding authority.
+
+### Deferred Watch Items
+
+- `citadel`, `overwatch`, `watchtower`, and `spectre`: consider a narrow
+  task-specific skill/workflow only if recurring review work emerges. Evidence
+  exists for local CLI/API contracts, synthetic fixtures, privacy/security
+  boundaries, and release checks, but not for general chain routing. Preserve
+  vault, research-network, wireless, camera, biometric, consent, credential,
+  hardware, and local-listener boundaries; require independent security,
+  privacy, and release review.
+- `kujo-grokbuild`, `kujo-hermes`, and `kujo-opencode`: keep as supported
+  host-integration review surfaces, not a new host-operator agent. Their
+  profile, receipt, and approval concepts overlap, but no shared chain
+  workflow or governance contract was verified. Require host/model identity,
+  workspace trust, provider, download, and effect boundaries to remain
+  explicit.
+- `digidex`: remain a task-specific local knowledge/product surface. Existing
+  research, backend, frontend, security, QA, documentation, and release roles
+  are sufficient until a stable chain skill/workflow contract is demonstrated.
+
+
 ## 2026-11-28 Audit Disposition
 
 No new agent opportunity was admitted. Recent Ability, MCP, Workcell, Scout,
