@@ -2,6 +2,33 @@
 
 This record captures credible new-agent candidates discovered during periodic audits. It is intentionally conservative: do not scaffold or register these agents without separate human approval and repository-backed contracts.
 
+## 2026-12-12 Audit
+
+No new agent was created. Recent CMS, Eval, MCP, AI SDK, Agents SDK, Email,
+Source, Infrastructure Lab, OpenClaw, and Kiro evidence fits existing
+implementation, integration, security, QA, release, documentation, and receipt
+roles. `spiel` and `strata` remain product/memory infrastructure rather than
+chain roles.
+
+### Deferred Watch Items
+
+- `infrastructure-lab`: consider a narrow qualification workflow only if
+  repeated Linux/SSH experiment work cannot be routed through Workcell,
+  Dispatch, RunLedger, and ShipCheck. The lab has a stable local CLI and
+  evidence contract, but its dedicated-account, disk-capacity, and host
+  provisioning boundaries are not routine chain authority.
+- `kujo-openclaw` and `kujo-kiro`: retain as host-integration review surfaces.
+  CLI qualification is useful, but IDE/native-hook discovery, host approval,
+  provider access, and cross-host receipt continuity remain partial or
+  operator-owned; no host-specific agent is justified.
+- `rig-evaluation`: reject a dedicated Rig evaluator for now. It is a synthetic
+  evaluation workspace with external PostgreSQL/Redis and loopback fixtures;
+  QA Lead, Integration Engineer, Visual QA Agent, and Release Verifier can
+  own assigned reviews without a new role.
+- `watchdog`: keep the full-suite disk-exhaustion result as an open operational
+  watch item. Capacity-aware reruns and cleanup evidence are required before
+  the full verification boundary can be marked clean.
+
 ## 2026-12-07 Audit
 
 No new agent was created. Existing implementation, integration, security, QA,
