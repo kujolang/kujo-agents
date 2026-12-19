@@ -228,6 +228,44 @@ The 2026-12-12 audit window added or refreshed these evidence-backed observation
 - `watchdog`: the full-suite disk-exhaustion record is an unresolved operational watch item. Preserve local telemetry ownership, require capacity-aware verification, and do not claim a clean full-suite result until the documented storage boundary is addressed.
 - `watchtower`, `overwatch`, `rig-evaluation`, and `searchbridge`: recent release, qualification, or governance records refresh task-specific product and WebOps evidence without changing chain ownership. Keep camera, wireless/infrastructure, external-service, hardware, and provider boundaries explicit.
 
+The 2026-12-19 audit window added or refreshed these evidence-backed observations:
+
+- `kujo-skills`: the `0.7.1` / 136-skill pack now aligns its Dispatch, Eval,
+  Watchdog, SiteKit, and AI SDK guidance with current sibling contracts. The
+  changes strengthen existing routing only; they do not grant authority to
+  publish, use live providers, bypass approvals, or treat skills as runtime
+  enforcement.
+- `kujo-workflows`: the `0.6.2` / 44-workflow catalog refreshed evidence pins
+  for Kujo, Dispatch, Eval, Watchdog, and Kujo Skills. The weekly audit passed
+  catalog, contract, docs, static, and skill validation, but host-dependent
+  Tribunal, Relay, Workcell, and relationship gates remained partial because
+  the Kujo release binary and Docker/Colima boundary were unavailable.
+- `eval`: v2.0.0 now documents 29 checks, 16 CLI commands, typed/closed JSON
+  shapes, Watchdog projection, artifact manifests, and exit status `2` for
+  inconclusive, incomplete, or invalid evaluation. QA Lead, Test Runner, and
+  Release Verifier ownership remains current; release decisions must consume
+  the recorded verdict and coverage rather than exit status `0` alone.
+- `dispatch`: v1.4.1 hardening covers byte-based control limits, effect-replay
+  rejection, retained-host recovery, sourced resource accounting, and bounded
+  graph controls. Effect assurance beta and participant interoperability alpha
+  remain experimental and opt-in; existing orchestration and approval routing
+  ownership is unchanged.
+- `watchdog`: v2.0.0 preserves telemetry/export acknowledgement behavior under
+  failure, adds bounded export queues and atomic backup/pricing publication,
+  and keeps cost values as estimates. The prior full-suite disk-exhaustion
+  boundary remains unresolved, so Receipt Collector and Integration Engineer
+  must retain capacity-aware verification and must not claim a clean full suite.
+- `kujo`, `kujo-rig-runtime`, and `infrastructure-lab`: recent runtime,
+  interpreter, standard-library, and Dispatch replay evidence improves local
+  performance and qualification records without changing the chain's tool
+  authority or requiring a new agent. Keep runtime, host, account, and
+  experiment provisioning boundaries with existing Tooling, QA, Security, and
+  Release roles.
+- `site-kit`, `source`, `watchtower`, `kujo-openclaw`, and `kujo-kiro`: recent
+  release or hardening records remain task-specific product/host surfaces.
+  No new stable chain skill/workflow contract or ownership gap was verified;
+  preserve the existing deferred or explicitly assigned routing.
+
 ## Repeated Operational Patterns
 
 - Read README and AGENTS files first.
