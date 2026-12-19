@@ -2,6 +2,38 @@
 
 This record captures credible new-agent candidates discovered during periodic audits. It is intentionally conservative: do not scaffold or register these agents without separate human approval and repository-backed contracts.
 
+## 2026-12-19 Audit
+
+No new agent was created. The current Kujo Skills and Workflows refreshes, Eval
+2.0.0, Dispatch 1.4.1, Watchdog 2.0.0, runtime qualification, and recent
+product/host changes fit existing implementation, integration, tooling,
+security, QA, release, documentation, risk, and receipt responsibilities.
+
+### Deferred Watch Items
+
+- `kujo-workflows`: retain the 44-workflow catalog and existing ownership, but
+  keep host-dependent Tribunal, Relay, Workcell, and relationship evidence
+  partial until a built Kujo release binary and usable Docker/Colima boundary
+  are available. Do not promote those gates from partial to verified based on
+  static catalog validation.
+- `eval`: update downstream consumers to honor v2.0.0 status `2` and the
+  recorded verdict/coverage fields. Existing QA and release roles own this
+  compatibility work; no Eval-specific agent is justified.
+- `dispatch`: keep effect assurance beta and participant interoperability alpha
+  opt-in until independent fixture and deployment evidence demonstrates a
+  stable chain contract. Existing orchestration, integration, QA, security,
+  and release roles remain sufficient.
+- `watchdog`: capacity-aware full-suite reruns and cleanup evidence remain
+  required after the documented disk-exhaustion boundary. Do not add a
+  telemetry operator role or claim a clean full-suite result.
+- `kujo-rig-runtime` and `infrastructure-lab`: recent performance and replay
+  evidence does not establish a new agent-facing capability. Continue routing
+  bounded work through Tooling, Integration, QA, Security, Release, Workcell,
+  Dispatch, and RunLedger with host/account/provisioning boundaries explicit.
+- `site-kit`, `source`, `watchtower`, `kujo-openclaw`, and `kujo-kiro`: keep
+  task-specific or deferred routing until a stable chain skill/workflow,
+  artifact contract, and independent verification path are demonstrated.
+
 ## 2026-12-12 Audit
 
 No new agent was created. Recent CMS, Eval, MCP, AI SDK, Agents SDK, Email,
