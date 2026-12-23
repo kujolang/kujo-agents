@@ -4,8 +4,10 @@ All notable changes to Kujo Agents are documented here.
 
 The format follows Keep a Changelog and Semantic Versioning.
 
-## Unreleased
+## 1.5.1 - 2026-12-23
 
+- Verify compatibility with the official Kujo 1.11.0 release.
+- Verify canonical role identity and collaboration metadata. Preserve review candidates and bind VideoOps acquisition, replay and audio QA to source content.
 ## 1.5.0 - 2026-10-19
 
 ### Added

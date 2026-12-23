@@ -11,6 +11,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
+        with:
+          version: v1.11.0
+      - run: kujo check scripts/validate_videoops.kujo
       - name: Verify the canonical agent registry
         run: python3 scripts/validate_agent_packages.py
       - name: Install local test dependencies
