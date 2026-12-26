@@ -2,8 +2,8 @@
 
 This map uses repo-backed behavior from local READMEs, AGENTS files, and KUJO skill definitions inspected in this workspace. Where a relationship is useful but not explicitly documented by a tool repo, it is marked `inferred`.
 
-The current `kujo-skills` pack is `0.7.1` with 136 skills, and the current
-`kujo-workflows` catalog is `0.6.2` with 44 workflows. The directly
+The current `kujo-skills` pack is `0.7.1` with 139 skills, and the current
+`kujo-workflows` catalog is `0.6.3` with 44 workflows. The directly
 verified `kujo-hardening` skill routes bounded repository hardening, cleanup,
 performance, resource, token/context-efficiency, and reliability review or fix
 work to existing architecture, tooling, security, code-review, QA, and release

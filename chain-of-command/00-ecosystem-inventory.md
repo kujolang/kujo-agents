@@ -10,7 +10,7 @@ templates remain in the same chain package.
 
 ## Existing Skills
 
-The local `kujo-skills/skills/` folder currently contains 136 focused skills
+The local `kujo-skills/skills/` folder currently contains 139 focused skills
 covering Agents SDK, AI SDK, CaseFile, ChangeBucket, Concord, Dispatch, Eval,
 Fence, Howl, Kennel, Lens, MCP, Muzzle, PackWrite, PatchBrief, RAG, RunLedger,
 Scent, Scout, ShipCheck, Spec, SSG, Watchdog, Redact, Capsule benchmark work,
@@ -265,6 +265,43 @@ The 2026-12-19 audit window added or refreshed these evidence-backed observation
   release or hardening records remain task-specific product/host surfaces.
   No new stable chain skill/workflow contract or ownership gap was verified;
   preserve the existing deferred or explicitly assigned routing.
+
+The 2026-12-26 audit window added or refreshed these evidence-backed observations:
+
+- `kujo-skills`: the `0.7.1` pack currently validates 139 skills. The native
+  search guidance was refined, and `kujo-grid-rush`, `kujo-duel`, and
+  `kujo-speed-race` provide source-grounded media-production procedures with
+  local evidence and deterministic checks. No workflow manifest or chain
+  output contract consumes these three media skills, so they remain available
+  only to existing VideoOps, documentation, frontend, product, and release
+  roles when explicitly assigned; they do not grant publishing or provider
+  authority.
+- `kujo-workflows`: `0.6.3` still contains 44 workflows. The 2026-12-26 audit
+  advanced evidence pins to Kujo Skills `3e390e6`, Kujo `d48717b`, and Watchdog
+  `bbc822a`, while preserving existing workflow ownership. Native search and
+  the new media skills remain deferred because no stable workflow consumer or
+  accepted input/output contract was verified. SiteProbe/ContentGraph,
+  Tribunal, Relay, Workcell, and Publishing House host-dependent gates remain
+  partial where the required binaries, Docker/Colima, or full fixtures were
+  unavailable.
+- `postgres-lab`: the repository now exposes a frozen offline baseline,
+  correctness/quality checks, 25 workload measurements, queue and recovery
+  fixtures, and a disposable-Neon branch lifecycle with explicit cleanup and
+  credential boundaries. It is a useful task-specific benchmark and database
+  qualification surface for existing Core/Backend/Integration/QA/Security/
+  Release roles, but has no chain skill, workflow, or agent-facing manifest;
+  keep routine routing deferred.
+- `digidex`, `tiny.kujolang.ai`, `connect-4`, `kujo-icons`, `kujo-zed`,
+  `site-kit`, `production-lab`, and `infrastructure-lab`: recent release,
+  editor, benchmark, visual, and qualification changes remain product or host
+  surfaces. Existing frontend, tooling, integration, documentation, QA,
+  security, and release roles are sufficient; no new agent or broad capability
+  access is justified without a stable chain contract and independent proof.
+- `watchdog`, `dispatch`, and `kujo`: current pricing/provenance, replay/
+  settlement, and native-runtime changes refresh existing evidence only. Keep
+  Watchdog capacity-aware full-suite verification and Dispatch experimental
+  assurance/interoperability boundaries explicit; do not promote partial or
+  host-dependent checks to supported runtime guarantees.
 
 ## Repeated Operational Patterns
 

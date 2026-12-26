@@ -2,6 +2,36 @@
 
 This record captures credible new-agent candidates discovered during periodic audits. It is intentionally conservative: do not scaffold or register these agents without separate human approval and repository-backed contracts.
 
+## 2026-12-26 Audit
+
+No new agent was created. The 139-skill Kujo Skills refresh, Kujo Workflows
+0.6.3 evidence update, Postgres Lab benchmark surface, and recent product,
+editor, benchmark, and host changes fit existing VideoOps, frontend,
+documentation, tooling, integration, security, QA, release, and receipt
+responsibilities.
+
+### Deferred Watch Items
+
+- `kujo-grid-rush`, `kujo-duel`, and `kujo-speed-race`: keep as unpromoted
+  media-production skills until a workflow manifest, stable request/output
+  contract, and recurring chain workload consume them. Existing VideoOps,
+  documentation, frontend, product, and release roles can handle explicitly
+  assigned work; no media-specific agent is justified.
+- `postgres-lab`: consider a narrowly scoped database qualification workflow
+  only if repeated benchmark/recovery work cannot be routed through existing
+  Core, Backend, Integration, QA, Security, and Release roles. Require a
+  versioned artifact contract, independent correctness review, disposable
+  environment proof, and explicit Neon credential/cleanup boundaries first.
+- `digidex`, `tiny.kujolang.ai`, `connect-4`, `kujo-icons`, `kujo-zed`,
+  `site-kit`, `production-lab`, and `infrastructure-lab`: retain task-specific
+  or deferred routing. Their current evidence does not establish a new
+  chain-owned capability, stable skill/workflow contract, or ownership gap.
+- `kujo-workflows`: rerun host-dependent Tribunal, Relay, Workcell, WebOps,
+  Publishing House, and relationship gates with a usable Kujo binary and
+  Docker/Colima before changing any partial verification to supported. Keep
+  native search and the new media skills deferred until consumed by a stable
+  workflow contract.
+
 ## 2026-12-19 Audit
 
 No new agent was created. The current Kujo Skills and Workflows refreshes, Eval
