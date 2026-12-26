@@ -5,7 +5,10 @@ import { createHash } from "node:crypto";
 import { plan } from "./timeline.mjs";
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const { seconds } = plan(json("story.json"));
-const config = json("voice.json");
+const planning = process.argv.includes("--plan");
+const config = json(
+  planning && !existsSync("voice.json") ? "script.json" : "voice.json",
+);
 const {
   voice_id = "nPczCjzI2devNBz1zQrb",
   model_id = "eleven_v4",
@@ -69,7 +72,26 @@ console.log(
   missing.reduce((a, j) => a + JSON.parse(j.body).text.length, 0),
   "uncached characters",
 );
-if (process.argv.includes("--plan")) process.exit(0);
+const stamp = (t) =>
+  new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
+if (planning) {
+  const rows = jobs.map(({ start, end, text }, i) => {
+    // Favor sentence boundaries, then balance the two lines.
+    const breaks = [...text.matchAll(/ /g)]
+      .map((m) => m.index)
+      .filter((n) => n <= 42 && text.length - n - 1 <= 42);
+    const cost = (n) =>
+      Math.abs(text.length / 2 - n) - (/[.?!]/.test(text[n - 1]) ? 20 : 0);
+    const split = breaks.sort((a, b) => cost(a) - cost(b))[0];
+    const lines =
+      text.length <= 42 || split === undefined
+        ? [text]
+        : [text.slice(0, split), text.slice(split + 1)];
+    return [i + 1, stamp(start) + " --> " + stamp(end), ...lines].join("\n");
+  });
+  writeFileSync("narration.srt", rows.join("\n\n") + "\n");
+  process.exit(0);
+}
 if (missing.length) {
   check(
     process.argv.includes("--allow-tts"),
@@ -170,8 +192,6 @@ function wav(name, array, channels) {
   );
 }
 const db = (x) => 10 ** (x / 20);
-const stamp = (t) =>
-  new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
 let subs = [],
   over = [];
 for (const [index, job] of jobs.entries()) {

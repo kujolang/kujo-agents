@@ -1,3 +1,4 @@
+import { plan } from "./timeline.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (p) => readFileSync("../../../" + p, "utf8");
@@ -79,7 +80,7 @@ function factory(group, ref, title, repo, revision, focus, lines, note) {
     focus,
     lines,
     note,
-    seconds: 6,
+    seconds: repo === "product-launch" ? 6 : 5,
     source:
       "https://github.com/kujolang/" +
       repo +
@@ -96,7 +97,7 @@ function team(title, ids, note) {
     roles: ids.map((i) => pairs[i]),
     lines: [title],
     note,
-    seconds: 6,
+    seconds: 4,
     source,
   });
 }
@@ -241,8 +242,7 @@ const story = {
   hook: ["THE CODE IS READY.", "WHO HANDLES ", "THE LAUNCH?"],
   intro: "85 agent roles. Four teams.",
   detail: "5 FACTORIES   /   YOU CONTROL APPROVALS",
-  closing: "KUJO   /   OPEN SOURCE",
-  action: "Choose your first specialist.",
+  closing: "Kujo",
   url: "agents.kujolang.ai",
   sources: [
     "agent-registry.json",
@@ -253,16 +253,19 @@ const story = {
 };
 writeFileSync("story.json", JSON.stringify(story, null, 2) + "\n");
 
+const timing = plan(story);
 const index = [
   "# Kujo Agents",
   "",
-  "[Watch the two-minute film](film.mp4) · [Optional narration script](transcript.txt) · [Explore the agents](https://agents.kujolang.ai/)",
+  "[Watch the 90-second film](film.mp4) · [ElevenLabs v4 transcript](transcript.txt) · [Timed cues](script.json) · [Subtitle script](narration.srt) · [Explore the agents](https://agents.kujolang.ai/)",
   "",
   "These are reusable role contracts. Each row shows one example tool. Factories select roles by task and permissions. The roster shows the broader catalog, including roles outside the default factory routes.",
   "",
 ];
 for (const [i, c] of chapters.entries()) {
-  const time = new Date((7.5 + 6 * i) * 1000).toISOString().slice(14, 21);
+  const time = new Date(timing.starts[i + 2] * 1000)
+    .toISOString()
+    .slice(14, 21);
   if (!c.roles) {
     index.push(
       "## " + time + " · [" + c.title + "](" + c.source + ")",
@@ -289,7 +292,7 @@ for (const [i, c] of chapters.entries()) {
 index.push(
   "## Production",
   "",
-  "Built from Kujo Agents 1.5.1 with the Kujo dither-proof template, original site mark, Departure Mono and the [agent platform hero](https://agents.kujolang.ai/assets/images/agent-development-platform.webp). Original instrumental score generated with Sound and mastered for this film. The transcript is an optional read. The export contains no speech.",
+  "Built from Kujo Agents 1.5.1 with the Kujo dither-proof template, original site mark, Departure Mono and the [agent platform hero](https://agents.kujolang.ai/assets/images/agent-development-platform.webp). Original instrumental score generated with Sound and mastered for this film. The export is instrumental. Run `node narrate.mjs --plan` to validate the ElevenLabs v4 cues and export plain text and planned SRT timings offline. The spoken overrides in script.json spell out Kujo and the web address. Check timing against actual takes before using the SRT as final captions.",
   "",
   "Use Node 26 and FFmpeg with libx264 and AAC. In this directory run `npm ci`, `node build.mjs`, `node brief.mjs` and `node film.mjs preview`. Check the previews and move the existing film.mp4 aside before running `bash render.sh`.",
   "",

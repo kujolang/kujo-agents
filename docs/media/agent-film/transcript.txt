@@ -1,41 +1,41 @@
-Code ready? Who handles the launch?
+Your code is ready. Who handles the launch?
 
 Kujo has eighty-five roles across four teams.
 
-Start with Software Factory. Give it a mission you can test.
+Start with Software Factory. Give it one job you can test.
 
-The planner turns your goal into acceptance criteria.
+The planner uses Spec to define success.
 
-Developers take the spec and build their pieces.
+Developers build the feature. A writer documents it.
 
-A different set of eyes checks the result.
+Independent reviewers check the code and the interface.
 
-You can trace a release decision back to the tests.
+With ShipCheck, you can see what passed.
 
-Now put WebOps Factory to work on a copy of your site.
+Now give WebOps Factory a copy of your site.
 
-What are people searching for that your site misses?
+What are people searching for that you missed?
 
-Which pages compete for the same readers?
+ContentGraph helps spot pages competing for readers.
 
-Can those readers actually use the page?
+SiteProbe checks links. Lens helps audit accessibility.
 
-Compare the repair with the original before anything goes live.
+You review the repairs before anything goes live.
 
-Publishing House Factory starts with sources you can check.
+Publishing House Factory starts with your launch evidence.
 
-The editorial desk decides who needs the story and why.
+Who needs this story? What matters to them?
 
-A technical writer and a copywriter take different angles.
+Writers and designers work from the same brief.
 
-An evidence editor can challenge a claim before it spreads.
+An editor checks the claims against their sources.
 
-Review the newsletter and social posts alongside the article.
+You get the article, newsletter and social posts.
 
-VideoOps Factory takes the brief into the edit.
+VideoOps Factory takes that same story into the edit.
 
-The critic gets a separate pass at the cut.
+The editor cuts. An independent critic reviews.
 
-Product Launch Factory brings the work together for your approval.
+Product Launch Factory brings it all together. You decide what goes out.
 
-Pick your first Kujo specialist.
+agents.kujolang.ai

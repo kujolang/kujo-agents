@@ -13,7 +13,7 @@ function check(value) {
   if (typeof value !== "string" || !value.trim())
     throw Error("Missing story copy");
 }
-for (const key of "tool category hook intro detail closing action url sources".split(
+for (const key of "tool category hook intro detail closing url sources".split(
   " ",
 ))
   check(story[key]);
@@ -131,6 +131,24 @@ function draw(t) {
   rect(0, 0, 1920, 1080, paper);
   const scene = starts.findLastIndex((v) => v <= t),
     q = t - starts[scene];
+  if (scene === last) {
+    // The full site mark and wordmark settle together before the address.
+    c.font = "224px 'Departure Mono'";
+    const x = (1920 - 224 - 52 - c.measureText(story.closing).width) / 2;
+    const y = 345 + 64 * (1 - ease(q * 2.2));
+    logo(c, x, y, 224);
+    c.save();
+    c.beginPath();
+    c.rect(x + 256, 260, 750 * ease((q - 0.14) * 1.7), 440);
+    c.clip();
+    type(story.closing, x + 276, y + 100, 224);
+    c.restore();
+    const reveal = ease((q - 0.46) * 1.15);
+    c.globalAlpha = reveal;
+    type(story.url, 960, 731 - 28 * reveal, 64, ink, "center");
+    c.globalAlpha = 1;
+    return;
+  }
   logo(c, 78, 52, 58);
   type("KUJO", 151, 83, 36, ink);
   const chapter = story.chapters?.[scene - 2];
@@ -139,9 +157,7 @@ function draw(t) {
       ? "QUESTION"
       : scene === 1
         ? story.tool
-        : scene === last
-          ? "EXPLORE"
-          : (chapter?.section ?? (scene === 2 ? "WORKFLOW" : "PROOF"));
+        : (chapter?.section ?? (scene === 2 ? "WORKFLOW" : "PROOF"));
   type(section.replace(/^\d+\s*\/\s*/, ""), 335, 83, 24, ink);
   if (!scene) {
     const [first, lead, last] = story.hook;
@@ -170,20 +186,18 @@ function draw(t) {
           rect(100 + x, Math.round(y), 3, 2, ink);
       }
     }
-  } else if (scene === 1 || scene === last) {
+  } else if (scene === 1) {
     boards((q * 4) / ((starts[scene + 1] ?? seconds) - starts[scene]));
     rect(0, 130, 980, 821, paper);
     c.save();
     c.translate(-130 * (1 - ease(q * 3)), 0);
-    const intro = scene === 1;
-    const label = intro ? story.category : story.closing;
-    const copy = intro ? story.intro : story.action;
+    const label = story.category,
+      copy = story.intro;
     badge(label, 98, 254, fit(label, 830, 35));
     const size = fit(story.tool, 855, 346);
     type(story.tool, 78, 502, size, ink);
     type(copy, 100, 718, fit(copy, 875, 44));
-    if (intro) type(story.detail, 100, 844, fit(story.detail, 870, 31));
-    else badge(story.url, 100, 853, fit(story.url, 835, 54));
+    type(story.detail, 100, 844, fit(story.detail, 870, 31));
     c.restore();
   } else if (chapter) {
     const { title, bars, lines, note } = chapter;
@@ -195,12 +209,12 @@ function draw(t) {
       type("TOOL EXAMPLE", 1370, 316, 25);
       const step = 474 / chapter.roles.length;
       chapter.roles.forEach(([name, tool], i) => {
-        const phase = q - i * 0.11;
+        const phase = q - i * 0.065;
         if (phase < 0) return;
         const y = 351 + step * (i + 0.5);
         const active = Math.floor(progress * chapter.roles.length) === i;
         const size = fit(name, 1070, 43);
-        const w = type(name, 100 + 55 * (1 - ease(phase * 3)), y, size);
+        const w = type(name, 100 + 55 * (1 - ease(phase * 5)), y, size);
         const edge = 165 + w;
         for (let x = edge; x < 1325; x += 10) {
           const pulse = Math.exp(

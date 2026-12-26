@@ -1,6 +1,6 @@
 # Kujo Agents
 
-[Watch the two-minute film](film.mp4) · [Optional narration script](transcript.txt) · [Explore the agents](https://agents.kujolang.ai/)
+[Watch the 90-second film](film.mp4) · [ElevenLabs v4 transcript](transcript.txt) · [Timed cues](script.json) · [Subtitle script](narration.srt) · [Explore the agents](https://agents.kujolang.ai/)
 
 These are reusable role contracts. Each row shows one example tool. Factories select roles by task and permissions. The roster shows the broader catalog, including roles outside the default factory routes.
 
@@ -10,7 +10,7 @@ CHAIN OF COMMAND   /   28 ROLES
 
 Dispatch routes the work. Workcell runs the code. Reviewers check the result. Replay the evidence on the Factory Floor.
 
-### 00:13.5 · Who decides what to build?
+### 00:12.5 · Who decides what to build?
 
 Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 ---|---
@@ -22,7 +22,7 @@ Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 [Risk Officer](../../../chain-of-command/risk-officer/AGENT.md) | Concord
 [Planner](../../../chain-of-command/planner/AGENT.md) | Spec
 
-### 00:19.5 · From spec to working code
+### 00:16.5 · From spec to working code
 
 Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 ---|---
@@ -34,7 +34,7 @@ Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 [Tooling Developer](../../../chain-of-command/tooling-developer/AGENT.md) | Kennel
 [Documentation Writer](../../../chain-of-command/documentation-writer/AGENT.md) | Kujo Docs
 
-### 00:25.5 · The independent checks
+### 00:20.5 · The independent checks
 
 Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 ---|---
@@ -46,7 +46,7 @@ Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 [Dependency Scanner](../../../chain-of-command/dependency-scanner/AGENT.md) | Kennel
 [Lint Runner](../../../chain-of-command/lint-runner/AGENT.md) | Muzzle
 
-### 00:31.5 · What changed? Can it ship?
+### 00:24.5 · What changed? Can it ship?
 
 Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 ---|---
@@ -58,13 +58,13 @@ Agent | [Tool example](../../../chain-of-command/00-tool-agent-map.md)
 [SITREP Agent](../../../chain-of-command/sitrep-agent/AGENT.md) | RunLedger
 [Release Verifier](../../../chain-of-command/release-verifier/AGENT.md) | ShipCheck
 
-## 00:37.5 · [WebOps Factory](https://github.com/kujolang/webops-factory/blob/b6e6f57/README.md)
+## 00:28.5 · [WebOps Factory](https://github.com/kujolang/webops-factory/blob/b6e6f57/README.md)
 
 WEBOPS   /   28 ROLES
 
 Inspect a site copy. Apply scoped repairs. Compare before and after. You review the patch. The original site stays untouched.
 
-### 00:43.5 · Where are readers looking?
+### 00:33.5 · Where are readers looking?
 
 Agent | [Tool example](../../../webops/webops-catalog.json)
 ---|---
@@ -76,7 +76,7 @@ Agent | [Tool example](../../../webops/webops-catalog.json)
 [Search Performance Analyst](../../../webops/search-performance-analyst/AGENT.md) | SearchBridge
 [AI Search Visibility Analyst](../../../webops/ai-search-visibility-analyst/AGENT.md) | SearchBridge
 
-### 00:49.5 · Which pages still earn a place?
+### 00:37.5 · Which pages still earn a place?
 
 Agent | [Tool example](../../../webops/webops-catalog.json)
 ---|---
@@ -88,7 +88,7 @@ Agent | [Tool example](../../../webops/webops-catalog.json)
 [Content Pruning Analyst](../../../webops/content-pruning-analyst/AGENT.md) | ContentGraph
 [Information Architecture Auditor](../../../webops/information-architecture-auditor/AGENT.md) | ContentGraph
 
-### 00:55.5 · What breaks the visit?
+### 00:41.5 · What breaks the visit?
 
 Agent | [Tool example](../../../webops/webops-catalog.json)
 ---|---
@@ -100,7 +100,7 @@ Agent | [Tool example](../../../webops/webops-catalog.json)
 [Metadata Auditor](../../../webops/metadata-auditor/AGENT.md) | SiteProbe
 [Technical SEO Auditor](../../../webops/technical-seo-auditor/AGENT.md) | SiteProbe
 
-### 01:01.5 · Can people find the fix?
+### 00:45.5 · Can people find the fix?
 
 Agent | [Tool example](../../../webops/webops-catalog.json)
 ---|---
@@ -112,13 +112,13 @@ Agent | [Tool example](../../../webops/webops-catalog.json)
 [Search & Web Standards Watch](../../../webops/search-web-standards-watch/AGENT.md) | RAG
 [WebOps Reporter](../../../webops/webops-reporter/AGENT.md) | RunLedger
 
-## 01:07.5 · [Publishing House Factory](https://github.com/kujolang/publishing-house-factory/blob/639b6c3/README.md)
+## 00:49.5 · [Publishing House Factory](https://github.com/kujolang/publishing-house-factory/blob/639b6c3/README.md)
 
 PUBLISHING HOUSE   /   23 ROLES
 
 Start with a sourced brief. Trace claims to excerpts. Review the exact draft. Open a station to inspect its editorial handoff.
 
-### 01:13.5 · Who sets the editorial brief?
+### 00:54.5 · Who sets the editorial brief?
 
 Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 ---|---
@@ -129,7 +129,7 @@ Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 [Brand Strategy Director](../../../publishing-house/brand-strategy-director/AGENT.md) | BluePencil
 [Director of Editorial Intelligence](../../../publishing-house/director-of-editorial-intelligence/AGENT.md) | Dossier
 
-### 01:19.5 · One idea, several formats
+### 00:58.5 · One idea, several formats
 
 Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 ---|---
@@ -140,7 +140,7 @@ Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 [Campaign Copywriter](../../../publishing-house/campaign-copywriter/AGENT.md) | StoryDesk
 [Art Director](../../../publishing-house/art-director/AGENT.md) | AssetWorks
 
-### 01:25.5 · Who challenges the draft?
+### 01:02.5 · Who challenges the draft?
 
 Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 ---|---
@@ -151,7 +151,7 @@ Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 [Audience Development Director](../../../publishing-house/audience-development-director/AGENT.md) | ReaderSignal
 [Production Editor](../../../publishing-house/production-editor/AGENT.md) | VersionSeal
 
-### 01:31.5 · Where does the story go?
+### 01:06.5 · Where does the story go?
 
 Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 ---|---
@@ -161,13 +161,13 @@ Agent | [Tool example](../../../publishing-house/00-tool-workflow-map.md)
 [Case Study Editor](../../../publishing-house/case-study-editor/AGENT.md) | StoryDesk
 [Video & Audio Producer](../../../publishing-house/video-audio-producer/AGENT.md) | AssetWorks
 
-## 01:37.5 · [VideoOps Factory](https://github.com/kujolang/videoops-factory/blob/a2fa046/README.md)
+## 01:10.5 · [VideoOps Factory](https://github.com/kujolang/videoops-factory/blob/a2fa046/README.md)
 
 VIDEOOPS   /   6 ROLES
 
 Register the assets. Edit in HyperFrames. Inspect the render. Follow the handoffs from brief to review cut.
 
-### 01:43.5 · Who gets the final cut?
+### 01:15.5 · Who gets the final cut?
 
 Agent | [Tool example](../../../videoops/videoops-catalog.json)
 ---|---
@@ -178,7 +178,7 @@ Agent | [Tool example](../../../videoops/videoops-catalog.json)
 [Video HyperFrames Editor](../../../videoops/hyperframes-editor/AGENT.md) | HyperFrames
 [Video Critic](../../../videoops/video-critic/AGENT.md) | VideoOps Review
 
-## 01:49.5 · [Product Launch Factory](https://github.com/kujolang/product-launch-factory/blob/6354079/README.md)
+## 01:19.5 · [Product Launch Factory](https://github.com/kujolang/product-launch-factory/blob/6354079/README.md)
 
 CROSS-TEAM HANDOFFS
 
@@ -186,6 +186,6 @@ One brief across teams. Site, article and video. Newsletter and social posts. In
 
 ## Production
 
-Built from Kujo Agents 1.5.1 with the Kujo dither-proof template, original site mark, Departure Mono and the [agent platform hero](https://agents.kujolang.ai/assets/images/agent-development-platform.webp). Original instrumental score generated with Sound and mastered for this film. The transcript is an optional read. The export contains no speech.
+Built from Kujo Agents 1.5.1 with the Kujo dither-proof template, original site mark, Departure Mono and the [agent platform hero](https://agents.kujolang.ai/assets/images/agent-development-platform.webp). Original instrumental score generated with Sound and mastered for this film. The export is instrumental. Run `node narrate.mjs --plan` to validate the ElevenLabs v4 cues and export plain text and planned SRT timings offline. The spoken overrides in script.json spell out Kujo and the web address. Check timing against actual takes before using the SRT as final captions.
 
 Use Node 26 and FFmpeg with libx264 and AAC. In this directory run `npm ci`, `node build.mjs`, `node brief.mjs` and `node film.mjs preview`. Check the previews and move the existing film.mp4 aside before running `bash render.sh`.

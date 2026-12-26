@@ -4,7 +4,7 @@ const story = JSON.parse(readFileSync("story.json", "utf8"));
 const timing = plan(story);
 const styles = {
   launch:
-    "124 BPM. Upbeat cinematic reveal, bright piano, rising strings, live drums and brass.",
+    "120 BPM. Sparse electronic pulse, dub bass, muted synths and crisp percussion with room for narration.",
   action:
     "120 BPM. Modern action thriller, syncopated cello, muted guitar, analog bass and tight breakbeats.",
   orchestral:

@@ -10,8 +10,7 @@
   ],
   "intro": "85 agent roles. Four teams.",
   "detail": "5 FACTORIES   /   YOU CONTROL APPROVALS",
-  "closing": "KUJO   /   OPEN SOURCE",
-  "action": "Choose your first specialist.",
+  "closing": "Kujo",
   "url": "agents.kujolang.ai",
   "sources": [
     "agent-registry.json",
@@ -37,7 +36,7 @@
         "Reviewers check the result."
       ],
       "note": "Replay the evidence on the Factory Floor.",
-      "seconds": 6,
+      "seconds": 5,
       "source": "https://github.com/kujolang/software-factory/blob/8c9d6bc/README.md"
     },
     {
@@ -77,7 +76,7 @@
         "Who decides what to build?"
       ],
       "note": "Turn a mission into a plan with acceptance criteria.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "chain-of-command/00-tool-agent-map.md"
     },
     {
@@ -117,7 +116,7 @@
         "From spec to working code"
       ],
       "note": "Give each developer a defined piece of the build.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "chain-of-command/00-tool-agent-map.md"
     },
     {
@@ -157,7 +156,7 @@
         "The independent checks"
       ],
       "note": "Review the patch, run tests and inspect the interface.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "chain-of-command/00-tool-agent-map.md"
     },
     {
@@ -197,7 +196,7 @@
         "What changed? Can it ship?"
       ],
       "note": "Follow the receipts back to the work.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "chain-of-command/00-tool-agent-map.md"
     },
     {
@@ -210,7 +209,7 @@
         "Compare before and after."
       ],
       "note": "You review the patch. The original site stays untouched.",
-      "seconds": 6,
+      "seconds": 5,
       "source": "https://github.com/kujolang/webops-factory/blob/b6e6f57/README.md"
     },
     {
@@ -250,7 +249,7 @@
         "Where are readers looking?"
       ],
       "note": "Find gaps between search demand and site coverage.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "webops/webops-catalog.json"
     },
     {
@@ -290,7 +289,7 @@
         "Which pages still earn a place?"
       ],
       "note": "Trace stale claims, competing pages and missing links.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "webops/webops-catalog.json"
     },
     {
@@ -330,7 +329,7 @@
         "What breaks the visit?"
       ],
       "note": "Check the path from markup to a usable page.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "webops/webops-catalog.json"
     },
     {
@@ -370,7 +369,7 @@
         "Can people find the fix?"
       ],
       "note": "Submission and distribution require permission.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "webops/webops-catalog.json"
     },
     {
@@ -383,7 +382,7 @@
         "Review the exact draft."
       ],
       "note": "Open a station to inspect its editorial handoff.",
-      "seconds": 6,
+      "seconds": 5,
       "source": "https://github.com/kujolang/publishing-house-factory/blob/639b6c3/README.md"
     },
     {
@@ -419,7 +418,7 @@
         "Who sets the editorial brief?"
       ],
       "note": "Choose the audience, angle and evidence.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "publishing-house/00-tool-workflow-map.md"
     },
     {
@@ -455,7 +454,7 @@
         "One idea, several formats"
       ],
       "note": "Commission the story and pair the copy with artwork.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "publishing-house/00-tool-workflow-map.md"
     },
     {
@@ -491,7 +490,7 @@
         "Who challenges the draft?"
       ],
       "note": "Separate the writer from the reviewer.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "publishing-house/00-tool-workflow-map.md"
     },
     {
@@ -523,7 +522,7 @@
         "Where does the story go?"
       ],
       "note": "A prepared campaign still needs approval to publish.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "publishing-house/00-tool-workflow-map.md"
     },
     {
@@ -536,7 +535,7 @@
         "Inspect the render."
       ],
       "note": "Follow the handoffs from brief to review cut.",
-      "seconds": 6,
+      "seconds": 5,
       "source": "https://github.com/kujolang/videoops-factory/blob/a2fa046/README.md"
     },
     {
@@ -572,7 +571,7 @@
         "Who gets the final cut?"
       ],
       "note": "The editor hands the cut to an independent critic.",
-      "seconds": 6,
+      "seconds": 4,
       "source": "videoops/videoops-catalog.json"
     },
     {
