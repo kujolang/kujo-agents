@@ -261,9 +261,11 @@ if (process.argv.includes("--mix")) {
   check(Math.abs(music.length - 2 * n) < rate * 0.03, "Check bed duration");
   const output = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
+    // Ease the music into each line and let the opening downbeat through.
+    const duck = 0.5 - 0.5 * Math.cos(Math.PI * envelope[i]);
     const level =
-      db(bed_db - duck_db * envelope[i]) *
-      Math.min(1, i / (rate * 0.3), (n - i) / (rate * 0.7));
+      db(bed_db - duck_db * duck) *
+      Math.min(1, i / (rate * 0.015), (n - i) / (rate * 0.7));
     for (let ch = 0; ch < 2; ch++)
       output[i * 2 + ch] = voice[i] + (music[i * 2 + ch] ?? 0) * level;
   }

@@ -4,10 +4,10 @@
   "settings": {
     "stability": 0.5
   },
-  "bed_db": -4,
-  "duck_db": 13,
-  "attack_ms": 240,
-  "release_ms": 700,
+  "bed_db": 0,
+  "duck_db": 7,
+  "attack_ms": 190,
+  "release_ms": 380,
   "cues": [
     {
       "start": 0.25,
