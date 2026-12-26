@@ -1,0 +1,592 @@
+{
+  "kind": "release",
+  "music": "auto",
+  "tool": "AGENTS",
+  "category": "KUJO   /   PROGRAMMING LANGUAGE",
+  "hook": [
+    "THE CODE IS READY.",
+    "WHO HANDLES ",
+    "THE LAUNCH?"
+  ],
+  "intro": "85 agent roles. Four teams.",
+  "detail": "5 FACTORIES   /   YOU CONTROL APPROVALS",
+  "closing": "KUJO   /   OPEN SOURCE",
+  "action": "Choose your first specialist.",
+  "url": "agents.kujolang.ai",
+  "sources": [
+    "agent-registry.json",
+    "README.md",
+    "https://github.com/kujolang/software-factory/blob/8c9d6bc/README.md",
+    "chain-of-command/00-tool-agent-map.md",
+    "https://github.com/kujolang/webops-factory/blob/b6e6f57/README.md",
+    "webops/webops-catalog.json",
+    "https://github.com/kujolang/publishing-house-factory/blob/639b6c3/README.md",
+    "publishing-house/00-tool-workflow-map.md",
+    "https://github.com/kujolang/videoops-factory/blob/a2fa046/README.md",
+    "videoops/videoops-catalog.json",
+    "https://github.com/kujolang/product-launch-factory/blob/6354079/README.md"
+  ],
+  "chapters": [
+    {
+      "section": "CHAIN OF COMMAND   /   28 ROLES",
+      "title": "Software Factory",
+      "focus": "Build",
+      "lines": [
+        "Dispatch routes the work.",
+        "Workcell runs the code.",
+        "Reviewers check the result."
+      ],
+      "note": "Replay the evidence on the Factory Floor.",
+      "seconds": 6,
+      "source": "https://github.com/kujolang/software-factory/blob/8c9d6bc/README.md"
+    },
+    {
+      "section": "CHAIN OF COMMAND   /   28 ROLES",
+      "title": "Who decides what to build?",
+      "roles": [
+        [
+          "General Commander",
+          "Dispatch"
+        ],
+        [
+          "Chief of Staff",
+          "Spec"
+        ],
+        [
+          "Product Strategist",
+          "Tribunal"
+        ],
+        [
+          "Research Analyst",
+          "Scout"
+        ],
+        [
+          "Systems Architect",
+          "Agents SDK"
+        ],
+        [
+          "Risk Officer",
+          "Concord"
+        ],
+        [
+          "Planner",
+          "Spec"
+        ]
+      ],
+      "lines": [
+        "Who decides what to build?"
+      ],
+      "note": "Turn a mission into a plan with acceptance criteria.",
+      "seconds": 6,
+      "source": "chain-of-command/00-tool-agent-map.md"
+    },
+    {
+      "section": "CHAIN OF COMMAND   /   28 ROLES",
+      "title": "From spec to working code",
+      "roles": [
+        [
+          "Spec Writer",
+          "Spec"
+        ],
+        [
+          "Core Developer",
+          "Kujo runtime"
+        ],
+        [
+          "Backend Developer",
+          "AI SDK"
+        ],
+        [
+          "Frontend Developer",
+          "SiteKit"
+        ],
+        [
+          "Integration Engineer",
+          "Agents SDK"
+        ],
+        [
+          "Tooling Developer",
+          "Kennel"
+        ],
+        [
+          "Documentation Writer",
+          "Kujo Docs"
+        ]
+      ],
+      "lines": [
+        "From spec to working code"
+      ],
+      "note": "Give each developer a defined piece of the build.",
+      "seconds": 6,
+      "source": "chain-of-command/00-tool-agent-map.md"
+    },
+    {
+      "section": "CHAIN OF COMMAND   /   28 ROLES",
+      "title": "The independent checks",
+      "roles": [
+        [
+          "Code Reviewer",
+          "PatchBrief"
+        ],
+        [
+          "Security Reviewer",
+          "Fence"
+        ],
+        [
+          "QA Lead",
+          "Eval"
+        ],
+        [
+          "Test Runner",
+          "Workcell"
+        ],
+        [
+          "Visual QA Agent",
+          "Lens"
+        ],
+        [
+          "Dependency Scanner",
+          "Kennel"
+        ],
+        [
+          "Lint Runner",
+          "Muzzle"
+        ]
+      ],
+      "lines": [
+        "The independent checks"
+      ],
+      "note": "Review the patch, run tests and inspect the interface.",
+      "seconds": 6,
+      "source": "chain-of-command/00-tool-agent-map.md"
+    },
+    {
+      "section": "CHAIN OF COMMAND   /   28 ROLES",
+      "title": "What changed? Can it ship?",
+      "roles": [
+        [
+          "Triage Agent",
+          "Dispatch"
+        ],
+        [
+          "Issue Hygiene Worker",
+          "Intake"
+        ],
+        [
+          "Context Packager",
+          "Scent"
+        ],
+        [
+          "Routine Worker",
+          "Kujo Doctor"
+        ],
+        [
+          "Receipt Collector",
+          "RunLedger"
+        ],
+        [
+          "SITREP Agent",
+          "RunLedger"
+        ],
+        [
+          "Release Verifier",
+          "ShipCheck"
+        ]
+      ],
+      "lines": [
+        "What changed? Can it ship?"
+      ],
+      "note": "Follow the receipts back to the work.",
+      "seconds": 6,
+      "source": "chain-of-command/00-tool-agent-map.md"
+    },
+    {
+      "section": "WEBOPS   /   28 ROLES",
+      "title": "WebOps Factory",
+      "focus": "Repair",
+      "lines": [
+        "Inspect a site copy.",
+        "Apply scoped repairs.",
+        "Compare before and after."
+      ],
+      "note": "You review the patch. The original site stays untouched.",
+      "seconds": 6,
+      "source": "https://github.com/kujolang/webops-factory/blob/b6e6f57/README.md"
+    },
+    {
+      "section": "WEBOPS   /   28 ROLES",
+      "title": "Where are readers looking?",
+      "roles": [
+        [
+          "Trend Scout",
+          "SearchBridge"
+        ],
+        [
+          "Keyword Opportunity Analyst",
+          "SearchBridge"
+        ],
+        [
+          "Competitor Intelligence Analyst",
+          "SiteProbe"
+        ],
+        [
+          "Content Gap Analyst",
+          "ContentGraph"
+        ],
+        [
+          "Backlink & Mention Analyst",
+          "SearchBridge"
+        ],
+        [
+          "Search Performance Analyst",
+          "SearchBridge"
+        ],
+        [
+          "AI Search Visibility Analyst",
+          "SearchBridge"
+        ]
+      ],
+      "lines": [
+        "Where are readers looking?"
+      ],
+      "note": "Find gaps between search demand and site coverage.",
+      "seconds": 6,
+      "source": "webops/webops-catalog.json"
+    },
+    {
+      "section": "WEBOPS   /   28 ROLES",
+      "title": "Which pages still earn a place?",
+      "roles": [
+        [
+          "Content Decay Analyst",
+          "SearchBridge"
+        ],
+        [
+          "Internal Link Specialist",
+          "ContentGraph"
+        ],
+        [
+          "Content Accuracy Reviewer",
+          "RAG"
+        ],
+        [
+          "Cannibalization Analyst",
+          "ContentGraph"
+        ],
+        [
+          "Content Portfolio Manager",
+          "ContentGraph"
+        ],
+        [
+          "Content Pruning Analyst",
+          "ContentGraph"
+        ],
+        [
+          "Information Architecture Auditor",
+          "ContentGraph"
+        ]
+      ],
+      "lines": [
+        "Which pages still earn a place?"
+      ],
+      "note": "Trace stale claims, competing pages and missing links.",
+      "seconds": 6,
+      "source": "webops/webops-catalog.json"
+    },
+    {
+      "section": "WEBOPS   /   28 ROLES",
+      "title": "What breaks the visit?",
+      "roles": [
+        [
+          "Site QA Operator",
+          "Lens"
+        ],
+        [
+          "Performance Analyst",
+          "SearchBridge"
+        ],
+        [
+          "Accessibility Auditor",
+          "Lens"
+        ],
+        [
+          "Schema Auditor",
+          "SiteProbe"
+        ],
+        [
+          "Link Health Auditor",
+          "SiteProbe"
+        ],
+        [
+          "Metadata Auditor",
+          "SiteProbe"
+        ],
+        [
+          "Technical SEO Auditor",
+          "SiteProbe"
+        ]
+      ],
+      "lines": [
+        "What breaks the visit?"
+      ],
+      "note": "Check the path from markup to a usable page.",
+      "seconds": 6,
+      "source": "webops/webops-catalog.json"
+    },
+    {
+      "section": "WEBOPS   /   28 ROLES",
+      "title": "Can people find the fix?",
+      "roles": [
+        [
+          "SEO Auditor",
+          "SiteProbe"
+        ],
+        [
+          "Indexation Analyst",
+          "SiteProbe"
+        ],
+        [
+          "Search Submission Operator",
+          "SearchBridge"
+        ],
+        [
+          "Analytics Analyst",
+          "SearchBridge"
+        ],
+        [
+          "Distribution Operator",
+          "Howl"
+        ],
+        [
+          "Search & Web Standards Watch",
+          "RAG"
+        ],
+        [
+          "WebOps Reporter",
+          "RunLedger"
+        ]
+      ],
+      "lines": [
+        "Can people find the fix?"
+      ],
+      "note": "Submission and distribution require permission.",
+      "seconds": 6,
+      "source": "webops/webops-catalog.json"
+    },
+    {
+      "section": "PUBLISHING HOUSE   /   23 ROLES",
+      "title": "Publishing House Factory",
+      "focus": "Write",
+      "lines": [
+        "Start with a sourced brief.",
+        "Trace claims to excerpts.",
+        "Review the exact draft."
+      ],
+      "note": "Open a station to inspect its editorial handoff.",
+      "seconds": 6,
+      "source": "https://github.com/kujolang/publishing-house-factory/blob/639b6c3/README.md"
+    },
+    {
+      "section": "PUBLISHING HOUSE   /   23 ROLES",
+      "title": "Who sets the editorial brief?",
+      "roles": [
+        [
+          "Publisher",
+          "StoryDesk"
+        ],
+        [
+          "Editor-in-Chief",
+          "StoryDesk"
+        ],
+        [
+          "Managing Editor",
+          "StoryDesk"
+        ],
+        [
+          "Editorial Strategy Director",
+          "StoryDesk"
+        ],
+        [
+          "Brand Strategy Director",
+          "BluePencil"
+        ],
+        [
+          "Director of Editorial Intelligence",
+          "Dossier"
+        ]
+      ],
+      "lines": [
+        "Who sets the editorial brief?"
+      ],
+      "note": "Choose the audience, angle and evidence.",
+      "seconds": 6,
+      "source": "publishing-house/00-tool-workflow-map.md"
+    },
+    {
+      "section": "PUBLISHING HOUSE   /   23 ROLES",
+      "title": "One idea, several formats",
+      "roles": [
+        [
+          "Creative Director",
+          "StoryDesk"
+        ],
+        [
+          "Commissioning Editor",
+          "StoryDesk"
+        ],
+        [
+          "Features Writer",
+          "GalleyPack"
+        ],
+        [
+          "Technical Editor & Writer",
+          "Dossier"
+        ],
+        [
+          "Campaign Copywriter",
+          "StoryDesk"
+        ],
+        [
+          "Art Director",
+          "AssetWorks"
+        ]
+      ],
+      "lines": [
+        "One idea, several formats"
+      ],
+      "note": "Commission the story and pair the copy with artwork.",
+      "seconds": 6,
+      "source": "publishing-house/00-tool-workflow-map.md"
+    },
+    {
+      "section": "PUBLISHING HOUSE   /   23 ROLES",
+      "title": "Who challenges the draft?",
+      "roles": [
+        [
+          "Developmental Editor",
+          "BluePencil"
+        ],
+        [
+          "Copy Chief",
+          "BluePencil"
+        ],
+        [
+          "Standards & Evidence Editor",
+          "Dossier"
+        ],
+        [
+          "Franchise & Adaptation Editor",
+          "StoryDesk"
+        ],
+        [
+          "Audience Development Director",
+          "ReaderSignal"
+        ],
+        [
+          "Production Editor",
+          "VersionSeal"
+        ]
+      ],
+      "lines": [
+        "Who challenges the draft?"
+      ],
+      "note": "Separate the writer from the reviewer.",
+      "seconds": 6,
+      "source": "publishing-house/00-tool-workflow-map.md"
+    },
+    {
+      "section": "PUBLISHING HOUSE   /   23 ROLES",
+      "title": "Where does the story go?",
+      "roles": [
+        [
+          "Publishing Operations Director",
+          "PressWire"
+        ],
+        [
+          "Newsletter Editor",
+          "StoryDesk"
+        ],
+        [
+          "Social & Community Editor",
+          "StoryDesk"
+        ],
+        [
+          "Case Study Editor",
+          "StoryDesk"
+        ],
+        [
+          "Video & Audio Producer",
+          "AssetWorks"
+        ]
+      ],
+      "lines": [
+        "Where does the story go?"
+      ],
+      "note": "A prepared campaign still needs approval to publish.",
+      "seconds": 6,
+      "source": "publishing-house/00-tool-workflow-map.md"
+    },
+    {
+      "section": "VIDEOOPS   /   6 ROLES",
+      "title": "VideoOps Factory",
+      "focus": "Direct",
+      "lines": [
+        "Register the assets.",
+        "Edit in HyperFrames.",
+        "Inspect the render."
+      ],
+      "note": "Follow the handoffs from brief to review cut.",
+      "seconds": 6,
+      "source": "https://github.com/kujolang/videoops-factory/blob/a2fa046/README.md"
+    },
+    {
+      "section": "VIDEOOPS   /   6 ROLES",
+      "title": "Who gets the final cut?",
+      "roles": [
+        [
+          "VideoOps Producer",
+          "Dispatch"
+        ],
+        [
+          "Video Creative Director",
+          "Spec"
+        ],
+        [
+          "Video Asset Scout",
+          "VideoOps Media"
+        ],
+        [
+          "Video Media Generator",
+          "FFmpeg"
+        ],
+        [
+          "Video HyperFrames Editor",
+          "HyperFrames"
+        ],
+        [
+          "Video Critic",
+          "VideoOps Review"
+        ]
+      ],
+      "lines": [
+        "Who gets the final cut?"
+      ],
+      "note": "The editor hands the cut to an independent critic.",
+      "seconds": 6,
+      "source": "videoops/videoops-catalog.json"
+    },
+    {
+      "section": "CROSS-TEAM HANDOFFS",
+      "title": "Product Launch Factory",
+      "focus": "Launch",
+      "lines": [
+        "One brief across teams.",
+        "Site, article and video.",
+        "Newsletter and social posts."
+      ],
+      "note": "Inspect the launch package before you approve it.",
+      "seconds": 6,
+      "source": "https://github.com/kujolang/product-launch-factory/blob/6354079/README.md"
+    }
+  ]
+}

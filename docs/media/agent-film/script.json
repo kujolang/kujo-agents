@@ -1,0 +1,118 @@
+{
+  "model_id": "eleven_v4",
+  "voice_id": "nPczCjzI2devNBz1zQrb",
+  "settings": {
+    "stability": 0.5
+  },
+  "bed_db": -4,
+  "duck_db": 13,
+  "attack_ms": 240,
+  "release_ms": 700,
+  "cues": [
+    {
+      "start": 0.35,
+      "end": 3.4,
+      "text": "Code ready? Who handles the launch?"
+    },
+    {
+      "start": 3.9,
+      "end": 7.4,
+      "text": "Kujo has eighty-five roles across four teams."
+    },
+    {
+      "start": 8,
+      "end": 13.4,
+      "text": "Start with Software Factory. Give it a mission you can test."
+    },
+    {
+      "start": 14,
+      "end": 19.4,
+      "text": "The planner turns your goal into acceptance criteria."
+    },
+    {
+      "start": 20,
+      "end": 25.4,
+      "text": "Developers take the spec and build their pieces."
+    },
+    {
+      "start": 26,
+      "end": 31.4,
+      "text": "A different set of eyes checks the result."
+    },
+    {
+      "start": 32,
+      "end": 37.4,
+      "text": "You can trace a release decision back to the tests."
+    },
+    {
+      "start": 38,
+      "end": 43.4,
+      "text": "Now put WebOps Factory to work on a copy of your site."
+    },
+    {
+      "start": 44,
+      "end": 49.4,
+      "text": "What are people searching for that your site misses?"
+    },
+    {
+      "start": 50,
+      "end": 55.4,
+      "text": "Which pages compete for the same readers?"
+    },
+    {
+      "start": 56,
+      "end": 61.4,
+      "text": "Can those readers actually use the page?"
+    },
+    {
+      "start": 62,
+      "end": 67.4,
+      "text": "Compare the repair with the original before anything goes live."
+    },
+    {
+      "start": 68,
+      "end": 73.4,
+      "text": "Publishing House Factory starts with sources you can check."
+    },
+    {
+      "start": 74,
+      "end": 79.4,
+      "text": "The editorial desk decides who needs the story and why."
+    },
+    {
+      "start": 80,
+      "end": 85.4,
+      "text": "A technical writer and a copywriter take different angles."
+    },
+    {
+      "start": 86,
+      "end": 91.4,
+      "text": "An evidence editor can challenge a claim before it spreads."
+    },
+    {
+      "start": 92,
+      "end": 97.4,
+      "text": "Review the newsletter and social posts alongside the article."
+    },
+    {
+      "start": 98,
+      "end": 103.4,
+      "text": "VideoOps Factory takes the brief into the edit."
+    },
+    {
+      "start": 104,
+      "end": 109.4,
+      "text": "The critic gets a separate pass at the cut."
+    },
+    {
+      "start": 110,
+      "end": 115.4,
+      "text": "Product Launch Factory brings the work together for your approval."
+    },
+    {
+      "start": 116,
+      "end": 119.2,
+      "text": "Pick your first Kujo specialist."
+    }
+  ]
+}

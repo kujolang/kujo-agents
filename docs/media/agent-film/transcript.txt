@@ -1,0 +1,41 @@
+Code ready? Who handles the launch?
+
+Kujo has eighty-five roles across four teams.
+
+Start with Software Factory. Give it a mission you can test.
+
+The planner turns your goal into acceptance criteria.
+
+Developers take the spec and build their pieces.
+
+A different set of eyes checks the result.
+
+You can trace a release decision back to the tests.
+
+Now put WebOps Factory to work on a copy of your site.
+
+What are people searching for that your site misses?
+
+Which pages compete for the same readers?
+
+Can those readers actually use the page?
+
+Compare the repair with the original before anything goes live.
+
+Publishing House Factory starts with sources you can check.
+
+The editorial desk decides who needs the story and why.
+
+A technical writer and a copywriter take different angles.
+
+An evidence editor can challenge a claim before it spreads.
+
+Review the newsletter and social posts alongside the article.
+
+VideoOps Factory takes the brief into the edit.
+
+The critic gets a separate pass at the cut.
+
+Product Launch Factory brings the work together for your approval.
+
+Pick your first Kujo specialist.
