@@ -47,12 +47,12 @@ ContentGraph helps spot
 pages competing for readers.
 
 11
-00:00:41,700 --> 00:00:45,250
+00:00:41,500 --> 00:00:45,480
 SiteProbe checks links.
 Lens helps audit accessibility.
 
 12
-00:00:45,700 --> 00:00:49,250
+00:00:45,950 --> 00:00:49,250
 You review the repairs
 before anything goes live.
 

@@ -74,19 +74,23 @@ console.log(
 );
 const stamp = (t) =>
   new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
+function wrapCaption(text) {
+  // Favor sentence boundaries, then balance the two lines.
+  const breaks = [...text.matchAll(/ /g)]
+    .map((m) => m.index)
+    .filter((n) => n <= 42 && text.length - n - 1 <= 42);
+  const cost = (n) =>
+    Math.abs(text.length / 2 - n) - (/[.?!]/.test(text[n - 1]) ? 20 : 0);
+  const split = breaks.sort((a, b) => cost(a) - cost(b))[0];
+  const lines =
+    text.length <= 42 || split === undefined
+      ? [text]
+      : [text.slice(0, split), text.slice(split + 1)];
+  return lines;
+}
 if (planning) {
   const rows = jobs.map(({ start, end, text }, i) => {
-    // Favor sentence boundaries, then balance the two lines.
-    const breaks = [...text.matchAll(/ /g)]
-      .map((m) => m.index)
-      .filter((n) => n <= 42 && text.length - n - 1 <= 42);
-    const cost = (n) =>
-      Math.abs(text.length / 2 - n) - (/[.?!]/.test(text[n - 1]) ? 20 : 0);
-    const split = breaks.sort((a, b) => cost(a) - cost(b))[0];
-    const lines =
-      text.length <= 42 || split === undefined
-        ? [text]
-        : [text.slice(0, split), text.slice(split + 1)];
+    const lines = wrapCaption(text);
     return [i + 1, stamp(start) + " --> " + stamp(end), ...lines].join("\n");
   });
   writeFileSync("narration.srt", rows.join("\n\n") + "\n");
@@ -245,7 +249,7 @@ for (const [index, job] of jobs.entries()) {
     [
       index + 1,
       stamp(start) + " --> " + stamp(to / rate),
-      text.replace(/(.{1,42})(?: +|$)/g, "$1\n").trim(),
+      ...wrapCaption(text),
     ].join("\n"),
   );
 }

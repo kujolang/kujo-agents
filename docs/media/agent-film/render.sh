@@ -14,10 +14,14 @@ case "$track" in
   action.flac) mix="volume=-1dB,afade=t=out:st=25:d=0.5";;
   *) mix="aresample=48000,afade=t=out:st=$((seconds-1)):d=1";;
 esac
+captions=()
+mapping=(-map 0:v:0 -map 1:a:0)
 if [[ -f voice.json ]]; then
   ffmpeg -loglevel error -y -i "$track" -af "$mix" -ar 48000 -c:a pcm_s24le bed.wav
   node narrate.mjs --mix
   track=mix.wav
-  mix=anull
+  mix="loudnorm=I=-16:TP=-2:LRA=8,aresample=48000"
+  captions=(-i captions.srt)
+  mapping+=(-map 2:s:0 -c:s mov_text -metadata:s:s:0 language=eng -metadata:s:a:0 language=eng -disposition:s:0 0)
 fi
-node film.mjs | ffmpeg -loglevel error -n -f rawvideo -pix_fmt rgba -s 1920x1080 -r "$fps" -i - -i "$track" -af "$mix" -c:v libx264 -preset veryfast -crf 13 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart film.mp4
+node film.mjs | ffmpeg -loglevel error -n -f rawvideo -pix_fmt rgba -s 1920x1080 -r "$fps" -i - -i "$track" ${captions[@]+"${captions[@]}"} "${mapping[@]}" -af "$mix" -c:v libx264 -preset veryfast -crf 13 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart film.mp4

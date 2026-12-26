@@ -1,6 +1,6 @@
 # Kujo Agents
 
-[Watch the 90-second film](film.mp4) · [ElevenLabs v4 transcript](transcript.txt) · [Timed cues](script.json) · [Subtitle script](narration.srt) · [Explore the agents](https://agents.kujolang.ai/)
+[Watch the 90-second film](film.mp4) · [ElevenLabs v4 transcript](transcript.txt) · [Timed cues](script.json) · [Final captions](captions.srt) · [Explore the agents](https://agents.kujolang.ai/)
 
 These are reusable role contracts. Each row shows one example tool. Factories select roles by task and permissions. The roster shows the broader catalog, including roles outside the default factory routes.
 
@@ -186,6 +186,6 @@ One brief across teams. Site, article and video. Newsletter and social posts. In
 
 ## Production
 
-Built from Kujo Agents 1.5.1 with the Kujo dither-proof template, original site mark, Departure Mono and the [agent platform hero](https://agents.kujolang.ai/assets/images/agent-development-platform.webp). Original instrumental score generated with Sound and mastered for this film. The export is instrumental. Run `node narrate.mjs --plan` to validate the ElevenLabs v4 cues and export plain text and planned SRT timings offline. The spoken overrides in script.json spell out Kujo and the web address. Check timing against actual takes before using the SRT as final captions.
+Built from Kujo Agents 1.5.1 with the Kujo dither-proof template, original site mark, Departure Mono and the [agent platform hero](https://agents.kujolang.ai/assets/images/agent-development-platform.webp). Original instrumental score generated with Sound and mastered for this film. Narrated by ElevenLabs stock Brian with eleven_v4. The final subtitles follow the recorded takes. Run `node narrate.mjs --plan` for the planned timings and plain text.
 
-Use Node 26 and FFmpeg with libx264 and AAC. In this directory run `npm ci`, `node build.mjs`, `node brief.mjs` and `node film.mjs preview`. Check the previews and move the existing film.mp4 aside before running `bash render.sh`.
+Use Node 26 and FFmpeg with libx264 and AAC. In this directory run `npm ci`, `node build.mjs`, `node brief.mjs` and `node film.mjs preview`. Check the previews and move the existing film.mp4 aside before running `bash render.sh`. Without voice.json the renderer produces an instrumental cut. For narration, copy script.json to voice.json and reuse local takes. Generating missing takes with `node narrate.mjs --allow-tts` requires authorized ElevenLabs credits. The original instrumental is available at commit 3179629.
