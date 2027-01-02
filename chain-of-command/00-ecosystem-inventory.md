@@ -303,6 +303,16 @@ The 2026-12-26 audit window added or refreshed these evidence-backed observation
   assurance/interoperability boundaries explicit; do not promote partial or
   host-dependent checks to supported runtime guarantees.
 
+The 2027-01-02 audit window added or refreshed these evidence-backed observations:
+
+- `kujo-workflows` is `0.6.3` with 44 workflows and `kujo-skills` is `0.7.1` with 139 skills. Their current README/package/version evidence confirms the catalog sizes; the newly published media surfaces do not establish a new workflow consumer or agent output contract.
+- `dispatch` is `1.4.2` and now documents WAL/effect observation and replay protections. Effect assurance beta and participant interoperability alpha remain opt-in; existing orchestration, integration, QA, security, and release ownership is sufficient.
+- `watchdog` is `2.0.1` and refreshes pricing provenance while retaining the unresolved capacity-aware full-suite boundary. Receipt Collector and Integration Engineer must continue to report storage limits rather than claim a clean full suite.
+- `kujolang-mcp` is `0.3.0` with a read-only catalog server and generated Worker contract. The local/catalog contract is directly inspectable; hosted analytics, provenance, and interoperability remain target-specific and do not grant install, write, arbitrary-fetch, or secret access.
+- `ssg` is `1.3.1`, `lens` is `1.2.1`, and `ollama` is `0.1.11`. SSG and Lens refresh existing documentation/frontend/visual QA/release relationships. Ollama's native NDJSON path is explicitly provisional and opt-in, so it remains an Integration/Backend/Security/QA review target rather than a broadly enabled agent capability.
+- `citadel`, `docs.kujolang.ai`, `email`, and the recent factory/product repositories changed during the window, but their evidence remains product, documentation, or deployment-specific. No stable chain skill/workflow contract or ownership gap justified new agents or broad access.
+- Kujo runtime version evidence is inconsistent across the checked-out sibling README, tags, and current ecosystem documentation. Treat `v1.12.0` as the current ecosystem/documentation signal, but require release-artifact or target-runtime verification before claiming compatibility for a specific tool.
+
 ## Repeated Operational Patterns
 
 - Read README and AGENTS files first.

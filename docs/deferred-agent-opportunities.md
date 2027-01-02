@@ -2,6 +2,34 @@
 
 This record captures credible new-agent candidates discovered during periodic audits. It is intentionally conservative: do not scaffold or register these agents without separate human approval and repository-backed contracts.
 
+## 2027-01-02 Audit
+
+No new agent was created. Dispatch 1.4.2, Watchdog 2.0.1, Kujolang MCP
+0.3.0, SSG 1.3.1, Lens 1.2.1, provisional Ollama native support, and the
+recent product/factory changes fit existing orchestration, integration,
+tooling, frontend, documentation, security, QA, receipt, and release roles.
+
+### Deferred Watch Items
+
+- `kujo` runtime compatibility: current ecosystem documentation points to
+  `v1.12.0`, while the checked-out sibling README/tag surfaces are not fully
+  aligned. Keep compatibility claims partially verified until a release
+  artifact or target runtime check resolves the discrepancy.
+- `ollama`: native NDJSON behavior is explicitly provisional and opt-in. Keep
+  provider execution, credentials, model choice, residency, cost, and live
+  smoke tests outside routine chain authority; require an explicit stable
+  contract before adding active routing.
+- `kujolang-mcp`: the read-only catalog contract is directly inspectable, but
+  hosted Worker analytics/provenance and client interoperability remain
+  deployment-specific. Do not add remote execution, install, write, or
+  arbitrary-fetch authority.
+- `dispatch` and `watchdog`: preserve the new 1.4.2/2.0.1 evidence pins while
+  retaining opt-in experimental Dispatch features and Watchdog's capacity-aware
+  full-suite boundary. No specialist operator agent is justified.
+- `citadel`, `email`, `docs.kujolang.ai`, and recent factory/product repos:
+  continue task-specific routing. No stable chain-owned skill/workflow,
+  recurring ownership gap, or independent verification contract was found.
+
 ## 2026-12-26 Audit
 
 No new agent was created. The 139-skill Kujo Skills refresh, Kujo Workflows
