@@ -116,7 +116,7 @@ The VideoOps team and its executable media, audio QA and review tools live toget
 
 ## Release Status
 
-`v1.5.1` verifies VideoOps on Kujo 1.11.0 and tightens source checks for media replay, audio QA and review.
+`v1.5.1` verifies VideoOps on the Kujo 1.12.0 ecosystem release signal and tightens source checks for media replay, audio QA and review.
 
 `v1.5.0` introduced executable media-provider, source-aware audio QA, and exact-candidate
 review tools into the canonical VideoOps agent package while preserving Chain of Command,
